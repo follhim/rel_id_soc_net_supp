@@ -22,109 +22,166 @@ source(here("import_data.R"))
 ```{r}
 data <- data %>%
   mutate(
-    rel_identity = case_when(
-      # Agnosticism
+    rel_identity_agnosticism = case_when(
       is.na(rsi_past_1) & is.na(rsi_curr_1) ~ "Never",
       rsi_past_1 == 1 & rsi_curr_1 == 1 ~ "Current",
       rsi_past_1 == 1 & is.na(rsi_curr_1) ~ "Former",
-      # Atheism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_atheism = case_when(
       is.na(rsi_past_4) & is.na(rsi_curr_4) ~ "Never",
       rsi_past_4 == 1 & rsi_curr_4 == 1 ~ "Current",
       rsi_past_4 == 1 & is.na(rsi_curr_4) ~ "Former",
-      # Baha’i Faith
+      TRUE ~ NA_character_
+    ),
+    rel_identity_bahai = case_when(
       is.na(rsi_past_5) & is.na(rsi_curr_5) ~ "Never",
       rsi_past_5 == 1 & rsi_curr_5 == 1 ~ "Current",
       rsi_past_5 == 1 & is.na(rsi_curr_5) ~ "Former",
-      # Buddhism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_buddhism = case_when(
       is.na(rsi_past_6) & is.na(rsi_curr_6) ~ "Never",
       rsi_past_6 == 1 & rsi_curr_6 == 1 ~ "Current",
       rsi_past_6 == 1 & is.na(rsi_curr_6) ~ "Former",
-      # LDS
+      TRUE ~ NA_character_
+    ),
+    rel_identity_lds = case_when(
       is.na(rsi_past_7) & is.na(rsi_curr_7) ~ "Never",
       rsi_past_7 == 1 & rsi_curr_7 == 1 ~ "Current",
       rsi_past_7 == 1 & is.na(rsi_curr_7) ~ "Former",
-      # Protestant Christian
+      TRUE ~ NA_character_
+    ),
+    rel_identity_protestant = case_when(
       is.na(rsi_past_8) & is.na(rsi_curr_8) ~ "Never",
       rsi_past_8 == 1 & rsi_curr_8 == 1 ~ "Current",
       rsi_past_8 == 1 & is.na(rsi_curr_8) ~ "Former",
-      # Orthodox Christian
+      TRUE ~ NA_character_
+    ),
+    rel_identity_orthodox = case_when(
       is.na(rsi_past_9) & is.na(rsi_curr_9) ~ "Never",
       rsi_past_9 == 1 & rsi_curr_9 == 1 ~ "Current",
       rsi_past_9 == 1 & is.na(rsi_curr_9) ~ "Former",
-      # Roman Catholic
+      TRUE ~ NA_character_
+    ),
+    rel_identity_catholic = case_when(
       is.na(rsi_past_10) & is.na(rsi_curr_10) ~ "Never",
       rsi_past_10 == 1 & rsi_curr_10 == 1 ~ "Current",
       rsi_past_10 == 1 & is.na(rsi_curr_10) ~ "Former",
-      # Other Christian
+      TRUE ~ NA_character_
+    ),
+    rel_identity_other_christian = case_when(
       is.na(rsi_past_11) & is.na(rsi_curr_11) ~ "Never",
       rsi_past_11 == 1 & rsi_curr_11 == 1 ~ "Current",
       rsi_past_11 == 1 & is.na(rsi_curr_11) ~ "Former",
-      # Confucianism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_confucianism = case_when(
       is.na(rsi_past_12) & is.na(rsi_curr_12) ~ "Never",
       rsi_past_12 == 1 & rsi_curr_12 == 1 ~ "Current",
       rsi_past_12 == 1 & is.na(rsi_curr_12) ~ "Former",
-      # Daoism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_daoism = case_when(
       is.na(rsi_past_13) & is.na(rsi_curr_13) ~ "Never",
       rsi_past_13 == 1 & rsi_curr_13 == 1 ~ "Current",
       rsi_past_13 == 1 & is.na(rsi_curr_13) ~ "Former",
-      # Hinduism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_hinduism = case_when(
       is.na(rsi_past_14) & is.na(rsi_curr_14) ~ "Never",
       rsi_past_14 == 1 & rsi_curr_14 == 1 ~ "Current",
       rsi_past_14 == 1 & is.na(rsi_curr_14) ~ "Former",
-      # Islam
+      TRUE ~ NA_character_
+    ),
+    rel_identity_islam = case_when(
       is.na(rsi_past_15) & is.na(rsi_curr_15) ~ "Never",
       rsi_past_15 == 1 & rsi_curr_15 == 1 ~ "Current",
       rsi_past_15 == 1 & is.na(rsi_curr_15) ~ "Former",
-      # Jainism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_jainism = case_when(
       is.na(rsi_past_16) & is.na(rsi_curr_16) ~ "Never",
       rsi_past_16 == 1 & rsi_curr_16 == 1 ~ "Current",
       rsi_past_16 == 1 & is.na(rsi_curr_16) ~ "Former",
-      # Judaism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_judaism = case_when(
       is.na(rsi_past_17) & is.na(rsi_curr_17) ~ "Never",
       rsi_past_17 == 1 & rsi_curr_17 == 1 ~ "Current",
       rsi_past_17 == 1 & is.na(rsi_curr_17) ~ "Former",
-      # Native American Tradition(s
+      TRUE ~ NA_character_
+    ),
+    rel_identity_native_american = case_when(
       is.na(rsi_past_18) & is.na(rsi_curr_18) ~ "Never",
       rsi_past_18 == 1 & rsi_curr_18 == 1 ~ "Current",
       rsi_past_18 == 1 & is.na(rsi_curr_18) ~ "Former",
-      # Non-Religious
+      TRUE ~ NA_character_
+    ),
+    rel_identity_non_religious = case_when(
       is.na(rsi_past_19) & is.na(rsi_curr_19) ~ "Never",
       rsi_past_19 == 1 & rsi_curr_19 == 1 ~ "Current",
       rsi_past_19 == 1 & is.na(rsi_curr_19) ~ "Former",
-      # None
+      TRUE ~ NA_character_
+    ),
+    rel_identity_none = case_when(
       is.na(rsi_past_20) & is.na(rsi_curr_20) ~ "Never",
       rsi_past_20 == 1 & rsi_curr_20 == 1 ~ "Current",
       rsi_past_20 == 1 & is.na(rsi_curr_20) ~ "Former",
-      # Paganism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_paganism = case_when(
       is.na(rsi_past_21) & is.na(rsi_curr_21) ~ "Never",
       rsi_past_21 == 1 & rsi_curr_21 == 1 ~ "Current",
       rsi_past_21 == 1 & is.na(rsi_curr_21) ~ "Former",
-      # Secular Humanism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_secular_humanism = case_when(
       is.na(rsi_past_22) & is.na(rsi_curr_22) ~ "Never",
       rsi_past_22 == 1 & rsi_curr_22 == 1 ~ "Current",
       rsi_past_22 == 1 & is.na(rsi_curr_22) ~ "Former",
-      # Sikhism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_sikhism = case_when(
       is.na(rsi_past_23) & is.na(rsi_curr_23) ~ "Never",
       rsi_past_23 == 1 & rsi_curr_23 == 1 ~ "Current",
       rsi_past_23 == 1 & is.na(rsi_curr_23) ~ "Former",
-      # Spiritual
+      TRUE ~ NA_character_
+    ),
+    rel_identity_spiritual = case_when(
       is.na(rsi_past_24) & is.na(rsi_curr_24) ~ "Never",
       rsi_past_24 == 1 & rsi_curr_24 == 1 ~ "Current",
       rsi_past_24 == 1 & is.na(rsi_curr_24) ~ "Former",
-      # Unitarian
+      TRUE ~ NA_character_
+    ),
+    rel_identity_unitarian = case_when(
       is.na(rsi_past_25) & is.na(rsi_curr_25) ~ "Never",
       rsi_past_25 == 1 & rsi_curr_25 == 1 ~ "Current",
       rsi_past_25 == 1 & is.na(rsi_curr_25) ~ "Former",
-      # Zoroastrianism
+      TRUE ~ NA_character_
+    ),
+    rel_identity_zoroastrianism = case_when(
       is.na(rsi_past_26) & is.na(rsi_curr_26) ~ "Never",
       rsi_past_26 == 1 & rsi_curr_26 == 1 ~ "Current",
       rsi_past_26 == 1 & is.na(rsi_curr_26) ~ "Former",
-      # Other
+      TRUE ~ NA_character_
+    ),
+    rel_identity_other = case_when(
       is.na(rsi_past_27) & is.na(rsi_curr_27) ~ "Never",
       rsi_past_27 == 1 & rsi_curr_27 == 1 ~ "Current",
       rsi_past_27 == 1 & is.na(rsi_curr_27) ~ "Former",
       TRUE ~ NA_character_
     )
-  )
+  ) %>%
+  unite("rel_identity", starts_with("rel_identity_"), na.rm = TRUE, remove = TRUE, sep = "; ")
+
+data$rel_identity <- gsub("; NA", "", data$rel_identity)
+data$rel_identity <- gsub("NA; ", "", data$rel_identity)
+data$rel_identity <- gsub("; ;", ";", data$rel_identity)
+data$rel_identity <- gsub("; $", "", data$rel_identity)
+```
+
+```{r}
+table(data$rel_identity)
 ```
 
