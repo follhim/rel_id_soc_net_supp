@@ -1,0 +1,130 @@
+---
+title: "Analysis"
+format: html
+editor: visual
+editor_options: 
+  chunk_output_type: console
+---
+
+# Preparation
+## Package
+```{r}
+pacman::p_load(tidyverse, here)
+```
+
+## Import Data
+```{r}
+source(here("import_data.R"))
+```
+
+# Create Variables
+## Religion Growing Up
+```{r}
+data <- data %>%
+  mutate(
+    rel_identity = case_when(
+      # Agnosticism
+      is.na(rsi_past_1) & is.na(rsi_curr_1) ~ "Never",
+      rsi_past_1 == 1 & rsi_curr_1 == 1 ~ "Current",
+      rsi_past_1 == 1 & is.na(rsi_curr_1) ~ "Former",
+      # Atheism
+      is.na(rsi_past_4) & is.na(rsi_curr_4) ~ "Never",
+      rsi_past_4 == 1 & rsi_curr_4 == 1 ~ "Current",
+      rsi_past_4 == 1 & is.na(rsi_curr_4) ~ "Former",
+      # Baha’i Faith
+      is.na(rsi_past_5) & is.na(rsi_curr_5) ~ "Never",
+      rsi_past_5 == 1 & rsi_curr_5 == 1 ~ "Current",
+      rsi_past_5 == 1 & is.na(rsi_curr_5) ~ "Former",
+      # Buddhism
+      is.na(rsi_past_6) & is.na(rsi_curr_6) ~ "Never",
+      rsi_past_6 == 1 & rsi_curr_6 == 1 ~ "Current",
+      rsi_past_6 == 1 & is.na(rsi_curr_6) ~ "Former",
+      # LDS
+      is.na(rsi_past_7) & is.na(rsi_curr_7) ~ "Never",
+      rsi_past_7 == 1 & rsi_curr_7 == 1 ~ "Current",
+      rsi_past_7 == 1 & is.na(rsi_curr_7) ~ "Former",
+      # Protestant Christian
+      is.na(rsi_past_8) & is.na(rsi_curr_8) ~ "Never",
+      rsi_past_8 == 1 & rsi_curr_8 == 1 ~ "Current",
+      rsi_past_8 == 1 & is.na(rsi_curr_8) ~ "Former",
+      # Orthodox Christian
+      is.na(rsi_past_9) & is.na(rsi_curr_9) ~ "Never",
+      rsi_past_9 == 1 & rsi_curr_9 == 1 ~ "Current",
+      rsi_past_9 == 1 & is.na(rsi_curr_9) ~ "Former",
+      # Roman Catholic
+      is.na(rsi_past_10) & is.na(rsi_curr_10) ~ "Never",
+      rsi_past_10 == 1 & rsi_curr_10 == 1 ~ "Current",
+      rsi_past_10 == 1 & is.na(rsi_curr_10) ~ "Former",
+      # Other Christian
+      is.na(rsi_past_11) & is.na(rsi_curr_11) ~ "Never",
+      rsi_past_11 == 1 & rsi_curr_11 == 1 ~ "Current",
+      rsi_past_11 == 1 & is.na(rsi_curr_11) ~ "Former",
+      # Confucianism
+      is.na(rsi_past_12) & is.na(rsi_curr_12) ~ "Never",
+      rsi_past_12 == 1 & rsi_curr_12 == 1 ~ "Current",
+      rsi_past_12 == 1 & is.na(rsi_curr_12) ~ "Former",
+      # Daoism
+      is.na(rsi_past_13) & is.na(rsi_curr_13) ~ "Never",
+      rsi_past_13 == 1 & rsi_curr_13 == 1 ~ "Current",
+      rsi_past_13 == 1 & is.na(rsi_curr_13) ~ "Former",
+      # Hinduism
+      is.na(rsi_past_14) & is.na(rsi_curr_14) ~ "Never",
+      rsi_past_14 == 1 & rsi_curr_14 == 1 ~ "Current",
+      rsi_past_14 == 1 & is.na(rsi_curr_14) ~ "Former",
+      # Islam
+      is.na(rsi_past_15) & is.na(rsi_curr_15) ~ "Never",
+      rsi_past_15 == 1 & rsi_curr_15 == 1 ~ "Current",
+      rsi_past_15 == 1 & is.na(rsi_curr_15) ~ "Former",
+      # Jainism
+      is.na(rsi_past_16) & is.na(rsi_curr_16) ~ "Never",
+      rsi_past_16 == 1 & rsi_curr_16 == 1 ~ "Current",
+      rsi_past_16 == 1 & is.na(rsi_curr_16) ~ "Former",
+      # Judaism
+      is.na(rsi_past_17) & is.na(rsi_curr_17) ~ "Never",
+      rsi_past_17 == 1 & rsi_curr_17 == 1 ~ "Current",
+      rsi_past_17 == 1 & is.na(rsi_curr_17) ~ "Former",
+      # Native American Tradition(s
+      is.na(rsi_past_18) & is.na(rsi_curr_18) ~ "Never",
+      rsi_past_18 == 1 & rsi_curr_18 == 1 ~ "Current",
+      rsi_past_18 == 1 & is.na(rsi_curr_18) ~ "Former",
+      # Non-Religious
+      is.na(rsi_past_19) & is.na(rsi_curr_19) ~ "Never",
+      rsi_past_19 == 1 & rsi_curr_19 == 1 ~ "Current",
+      rsi_past_19 == 1 & is.na(rsi_curr_19) ~ "Former",
+      # None
+      is.na(rsi_past_20) & is.na(rsi_curr_20) ~ "Never",
+      rsi_past_20 == 1 & rsi_curr_20 == 1 ~ "Current",
+      rsi_past_20 == 1 & is.na(rsi_curr_20) ~ "Former",
+      # Paganism
+      is.na(rsi_past_21) & is.na(rsi_curr_21) ~ "Never",
+      rsi_past_21 == 1 & rsi_curr_21 == 1 ~ "Current",
+      rsi_past_21 == 1 & is.na(rsi_curr_21) ~ "Former",
+      # Secular Humanism
+      is.na(rsi_past_22) & is.na(rsi_curr_22) ~ "Never",
+      rsi_past_22 == 1 & rsi_curr_22 == 1 ~ "Current",
+      rsi_past_22 == 1 & is.na(rsi_curr_22) ~ "Former",
+      # Sikhism
+      is.na(rsi_past_23) & is.na(rsi_curr_23) ~ "Never",
+      rsi_past_23 == 1 & rsi_curr_23 == 1 ~ "Current",
+      rsi_past_23 == 1 & is.na(rsi_curr_23) ~ "Former",
+      # Spiritual
+      is.na(rsi_past_24) & is.na(rsi_curr_24) ~ "Never",
+      rsi_past_24 == 1 & rsi_curr_24 == 1 ~ "Current",
+      rsi_past_24 == 1 & is.na(rsi_curr_24) ~ "Former",
+      # Unitarian
+      is.na(rsi_past_25) & is.na(rsi_curr_25) ~ "Never",
+      rsi_past_25 == 1 & rsi_curr_25 == 1 ~ "Current",
+      rsi_past_25 == 1 & is.na(rsi_curr_25) ~ "Former",
+      # Zoroastrianism
+      is.na(rsi_past_26) & is.na(rsi_curr_26) ~ "Never",
+      rsi_past_26 == 1 & rsi_curr_26 == 1 ~ "Current",
+      rsi_past_26 == 1 & is.na(rsi_curr_26) ~ "Former",
+      # Other
+      is.na(rsi_past_27) & is.na(rsi_curr_27) ~ "Never",
+      rsi_past_27 == 1 & rsi_curr_27 == 1 ~ "Current",
+      rsi_past_27 == 1 & is.na(rsi_curr_27) ~ "Former",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
