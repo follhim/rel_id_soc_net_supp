@@ -1,2 +1,5 @@
 data/
 import_data.R
+*.RData
+*.Rhistory
+.Rproj.user/
