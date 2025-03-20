@@ -16,13 +16,13 @@ editor_options:
 
 ## Package
 
-```{r}
-pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary)
+```{r warning = FALSE}
+pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car)
 ```
 
 ## Import Data
 
-```{r}
+```{r warning = FALSE}
 # source(here("import_sav_data.R"))
 org_data <- read_sav(here("data", "SGM_Ego.sav"))
 data <- org_data
@@ -35,7 +35,7 @@ data[data == -99] <- NA
 
 ### Creates Categories
 
-```{r}
+```{r warning = FALSE}
 data <- data %>%
   mutate(
     rel_identity_agnosticism = case_when(
@@ -174,13 +174,13 @@ data$rel_identity1 <- gsub("; $", "", data$rel_identity1)
 
 ### Examine Religious variable
 
-```{r}
+```{r warning = FALSE}
 table(data$rel_identity1)
 ```
 
 ### Recode Religious Identity
 
-```{r}
+```{r warning = FALSE}
 data <- data %>%
   mutate(rel_identity2 = case_when(
     str_detect(rel_identity1, "Current") ~ "Current",
@@ -193,7 +193,7 @@ data <- data %>%
   ))
 ```
 
-```{r}
+```{r warning = FALSE}
 table(data$rel_identity2)
 data$rel_identity <- as.factor(data$rel_identity2)
 ```
@@ -202,7 +202,7 @@ data$rel_identity <- as.factor(data$rel_identity2)
 
 Remove Response 279 This response selected too many religious identifications, some of which are arguabley mutally exclusive.
 
-```{r}
+```{r warning = FALSE}
 # data <- data %>%
 #   select(-279)
 ```
@@ -211,7 +211,7 @@ Remove Response 279 This response selected too many religious identifications, s
 
 ## Add EgoID
 
-```{r}
+```{r warning = FALSE}
 data <- data %>%
   mutate(egoID = 1:n()) %>%
   select(egoID, everything())
@@ -219,7 +219,7 @@ data <- data %>%
 
 ## Create Network Data
 
-```{r}
+```{r warning = FALSE}
 data <- data %>% 
   select(-contains("TEXT"))
 
@@ -237,14 +237,14 @@ ego_object <- ego_object %>%
 
 ## Ego Data
 
-```{r}
+```{r warning = FALSE}
 ego_data <- ego_object$ego
 ego_data$.egoID <- as.numeric(ego_data$.egoID) 
 ```
 
 ## Alter Data
 
-```{r}
+```{r warning = FALSE}
 alter_data <- ego_object$alter %>%
   as.data.frame()
 alter_data <- type.convert(alter_data, as.is = FALSE)
@@ -254,7 +254,7 @@ alter_data <- type.convert(alter_data, as.is = FALSE)
 
 ## Proportion of Family Ties
 
-```{r}
+```{r warning = FALSE}
 alter_var <- alter_data %>%
   group_by(.egoID) %>%
   summarize(
@@ -341,11 +341,11 @@ alter_var <- alter_data %>%
     ### RELIGIOUS/SPIRITUAL SUPPORT ###
     gen_rel_supp = mean(alt_supp_.5, na.rm = TRUE), # General RS Support
     fam_rel_supp = mean(alt_supp_.5[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family RS Support
-    rel_rel_supp = mean(alt_supp_.5[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
-                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
-                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
-                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
-                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious RS Support
+    rel_rel_supp = mean(alt_supp_.5[rowSums(cbind(
+      alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, alt_rsi_.6, 
+      alt_rsi_.7, alt_rsi_.8, alt_rsi_.9,alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+      alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, alt_rsi_.22, alt_rsi_.23), 
+      na.rm = TRUE) > 0], na.rm = TRUE), # Religious RS Support
     sm_rel_supp = mean(alt_supp_.5[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority RS Support
     
     ### COMPOSITE SUPPORT (all 6 types combined) ###
@@ -376,7 +376,7 @@ ea_data <- left_join(ea_data, data_density, by = ".egoID")
 ```
 
 ## Descriptives
-```{r}
+```{r warning = FALSE}
 tbl_summary(ea_data,
             by = rel_identity,
             include = c(
@@ -461,13 +461,42 @@ tbl_summary(ea_data,
 ## Generalized Linear Models
 
 ### Family Proportion
-
-```{r}
-fam_prop_glm <- glm(fam_prop ~ rel_identity + ageyear,
+```{r warning = FALSE}
+fam_prop_glm <- glm(fam_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
 
+jtools::summ(fam_prop_glm, digits = 3)
+
 parameters::equivalence_test(fam_prop_glm)
+
+# emmeans(fam_prop_glm, specs = "rel_identity", type = "response") %>%
+#   pairs(adjust = "tukey")
+```
+
+### Religious Proportion
+```{r warning = FALSE}
+rel_prop_glm <- glm(rel_prop ~ rel_identity,
+                    data = ea_data,
+                    family = binomial(link = "logit"))
+
+jtools::summ(rel_prop_glm, digits = 3)
+
+# parameters::equivalence_test(rel_prop_glm)
+
+emmeans(rel_prop_glm, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+### SM Proportion
+```{r warning = FALSE}
+sm_prop_glm <- glm(sm_prop ~ rel_identity,
+                    data = ea_data,
+                    family = binomial(link = "logit"))
+
+jtools::summ(sm_prop_glm, digits = 3)
+
+parameters::equivalence_test(sm_prop_glm)
 
 # emmeans(fam_prop_glm, specs = "rel_identity", type = "response") %>%
 #   pairs(adjust = "tukey")
@@ -476,69 +505,364 @@ parameters::equivalence_test(fam_prop_glm)
 ## ANCOVA Models
 
 ### Density
+```{r warning = FALSE}
+density_model <- lm(density ~ rel_identity,
+                      data = ea_data)
+
+Anova(density_model, type ="II")
+emmeans(density_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+
+### Contact
+#### General 
+```{r warning = FALSE}
+gen_cont_model <- lm(gen_cont ~ rel_identity,
+                      data = ea_data)
+
+Anova(gen_cont_model, type ="II")
+# emmeans(density_model, specs = "rel_identity", type = "response") %>%
+#   pairs(adjust = "tukey")
+```
+
+#### Family 
+```{r warning = FALSE}
+fam_cont_model <- lm(fam_cont ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_cont_model, type ="II")
+
+# emmeans(density_model, specs = "rel_identity", type = "response") %>%
+#   pairs(adjust = "tukey")
+```
+
+#### Religious 
+```{r warning = FALSE}
+rel_cont_model <- lm(rel_cont ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_cont_model, type ="II")
+
+emmeans(rel_cont_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Sexual Minority
+```{r warning = FALSE}
+sm_cont_model <- lm(sm_cont ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_cont_model, type ="II")
+
+emmeans(sm_cont_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+### SO Support
+#### General
+```{r warning = FALSE}
+gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
+                      data = ea_data)
+
+Anova(gen_idsupp_model, type ="II")
+
+emmeans(gen_idsupp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_idsupp_model, type ="II")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_idsupp_model, type ="II")
+
+emmeans(rel_idsupp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_idsupp_model, type ="II")
+
+emmeans(sm_idsupp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+### Composite Social Support
+#### General
+```{r warning = FALSE}
+gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(gen_comp_supp_model, type ="II")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_comp_supp_model, type ="II")
+
+
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_comp_supp_model, type ="II")
+
+emmeans(rel_comp_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_comp_supp_model, type ="II")
+```
 
 ### Esteem Support
 #### General
-```{r}
-pacman::p_load(car)
-est_supp_model <- lm(est_supp ~ rel_identity + ageyear,
+```{r warning = FALSE}
+gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(est_supp_model, type ="II")
-parameters::equivalence_test(est_supp_model)
+Anova(gen_est_supp_model, type ="II")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_est_supp_model, type ="II")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_est_supp_model, type ="II")
+
+emmeans(rel_est_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_est_supp_model, type ="II")
+
+emmeans(sm_est_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
 ```
 
 ### Autonomy Support
-
-```{r}
-pacman::p_load(car)
-aut_supp_model <- lm(aut_supp ~ rel_identity,
+#### General
+```{r warning = FALSE}
+gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(aut_supp_model, type ="II")
-parameters::equivalence_test(aut_supp_model)
+Anova(gen_aut_supp_model, type ="II")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_aut_supp_model, type ="II")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_aut_supp_model, type ="II")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_aut_supp_model, type ="II")
 ```
 
 ### Instrumental Support
-
-```{r}
-pacman::p_load(car)
-int_supp_model <- lm(int_supp ~ rel_identity,
+#### General
+```{r warning = FALSE}
+gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(int_supp_model, type ="II")
-parameters::equivalence_test(int_supp_model)
+Anova(gen_int_supp_model, type ="II")
+
+emmeans(gen_int_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_int_supp_model, type ="II")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_int_supp_model, type ="II")
+
+emmeans(rel_int_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_int_supp_model, type ="II")
 ```
 
 ### Informational Support
-
-```{r}
-pacman::p_load(car)
-inf_supp_model <- lm(inf_supp ~ rel_identity,
+#### General
+```{r warning = FALSE}
+gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(inf_supp_model, type ="II")
-parameters::equivalence_test(inf_supp_model)
+Anova(gen_inf_supp_model, type ="II")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_inf_supp_model, type ="II")
+
+emmeans(fam_inf_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_inf_supp_model, type ="II")
+
+emmeans(rel_inf_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_inf_supp_model, type ="II")
 ```
 
 ### Emotional Support
-
-```{r}
-pacman::p_load(car)
-emo_supp_model <- lm(emo_supp ~ rel_identity,
+#### General
+```{r warning = FALSE}
+gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(emo_supp_model, type ="II")
-parameters::equivalence_test(emo_supp_model)
+Anova(gen_emo_supp_model, type ="II")
 ```
 
-### Religious/Spiritual Support
-
-```{r}
-pacman::p_load(car)
-rel_supp_model <- lm(rel_supp ~ rel_identity,
+#### Family
+```{r warning = FALSE}
+fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(inf_supp_model, type ="II")
-parameters::equivalence_test(rel_supp_model)
+Anova(fam_emo_supp_model, type ="II")
+
+emmeans(fam_emo_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_emo_supp_model, type ="II")
+
+emmeans(rel_emo_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_emo_supp_model, type ="II")
+```
+
+### Religious Support
+#### General
+```{r warning = FALSE}
+gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(gen_rel_supp_model, type ="II")
+
+emmeans(gen_rel_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
+```
+
+#### Family
+```{r warning = FALSE}
+fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(fam_rel_supp_model, type ="II")
+```
+
+#### Religious Contact
+```{r warning = FALSE}
+rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(rel_rel_supp_model, type ="II")
+```
+
+#### SM Contact
+```{r warning = FALSE}
+sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
+                      data = ea_data)
+
+Anova(sm_rel_supp_model, type ="II")
+
+emmeans(sm_rel_supp_model, specs = "rel_identity", type = "response") %>%
+  pairs(adjust = "tukey")
 ```
