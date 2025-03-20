@@ -1,19 +1,27 @@
 ---
 title: "Analysis"
 author: "Seungju Kim"
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 6
+    code-fold: true
+    code-summary: "Show the code"
 editor: visual
 editor_options: 
   chunk_output_type: console
 ---
 
 # Preparation
+
 ## Package
+
 ```{r}
-pacman::p_load(tidyverse, here, emmeans, egor)
+pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary)
 ```
 
 ## Import Data
+
 ```{r}
 # source(here("import_sav_data.R"))
 org_data <- read_sav(here("data", "SGM_Ego.sav"))
@@ -22,8 +30,11 @@ data[data == -99] <- NA
 ```
 
 # Create Ego Variables
+
 ## Religious Identity
+
 ### Creates Categories
+
 ```{r}
 data <- data %>%
   mutate(
@@ -162,11 +173,13 @@ data$rel_identity1 <- gsub("; $", "", data$rel_identity1)
 ```
 
 ### Examine Religious variable
+
 ```{r}
 table(data$rel_identity1)
 ```
 
 ### Recode Religious Identity
+
 ```{r}
 data <- data %>%
   mutate(rel_identity2 = case_when(
@@ -187,15 +200,17 @@ data$rel_identity <- as.factor(data$rel_identity2)
 
 ### Remove Abnormal Responses
 
-Remove Response 279
-This response selected too many religious identifications, some of which are arguabley mutally exclusive. 
+Remove Response 279 This response selected too many religious identifications, some of which are arguabley mutally exclusive.
+
 ```{r}
 # data <- data %>%
 #   select(-279)
 ```
 
 # EgoR Object
+
 ## Add EgoID
+
 ```{r}
 data <- data %>%
   mutate(egoID = 1:n()) %>%
@@ -203,6 +218,7 @@ data <- data %>%
 ```
 
 ## Create Network Data
+
 ```{r}
 data <- data %>% 
   select(-contains("TEXT"))
@@ -220,13 +236,14 @@ ego_object <- ego_object %>%
 ```
 
 ## Ego Data
+
 ```{r}
 ego_data <- ego_object$ego
 ego_data$.egoID <- as.numeric(ego_data$.egoID) 
 ```
 
-
 ## Alter Data
+
 ```{r}
 alter_data <- ego_object$alter %>%
   as.data.frame()
@@ -234,27 +251,217 @@ alter_data <- type.convert(alter_data, as.is = FALSE)
 ```
 
 # Create Ego-Alter Variables
+
 ## Proportion of Family Ties
+
 ```{r}
 alter_var <- alter_data %>%
   group_by(.egoID) %>%
   summarize(
-    total_alters = n(),#this is the total number of alters in the network
-    mean_age = mean(alt_age_, na.rm= TRUE), #this is the average age of all alters
+    total_alters = n(), #this is the total number of alters in the network
+    mean_age = mean(alt_age_, na.rm = TRUE), #this is the average age of all alters
     fam_prop = mean(alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14), na.rm = TRUE),
-    est_supp = mean(alt_supp_, na.rm = T), # Esteem
-    aut_supp = mean(alt_supp_.1, na.rm = T), # Autonomy
-    int_supp = mean(alt_supp_.2, na.rm = T), # Instrumental
-    inf_supp = mean(alt_supp_.3, na.rm = T), # Informational
-    emo_supp = mean(alt_supp_.4, na.rm = T), # Emotional
-    rel_supp = mean(alt_supp_.5, na.rm = T)  # RS Support
+    rel_prop = mean(rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                              alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                              alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                              alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                              alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0, na.rm = TRUE),
+    sm_prop = mean(alt_si_.4 != 1, na.rm = T), # Proportion of SM Alters
+    
+    ### CONTACT ###
+    gen_cont = mean(alt_com_, na.rm = TRUE), # General Contact
+    fam_cont = mean(alt_com_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Contact
+    rel_cont = mean(alt_com_[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                 alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                 alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                 alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                 alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Contact
+    sm_cont = mean(alt_com_[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Contact
+    
+    ### SO-SPECIFIC SUPPORT ###
+    gen_idsupp = mean(alt_idsupp_, na.rm = TRUE), # General SO-Specific Support
+    fam_idsupp = mean(alt_idsupp_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family SO-Specific Support
+    rel_idsupp = mean(alt_idsupp_[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                  alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                  alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                  alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                  alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious SO-Specific Support
+    sm_idsupp = mean(alt_idsupp_[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority SO-Specific Support
+    
+    ### ESTEEM SUPPORT ###
+    gen_est_supp = mean(alt_supp_, na.rm = TRUE), # General Esteem Support
+    fam_est_supp = mean(alt_supp_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Esteem Support
+    rel_est_supp = mean(alt_supp_[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                  alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                  alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                  alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                  alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Esteem Support
+    sm_est_supp = mean(alt_supp_[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Esteem Support
+    
+    ### AUTONOMY SUPPORT ###
+    gen_aut_supp = mean(alt_supp_.1, na.rm = TRUE), # General Autonomy Support
+    fam_aut_supp = mean(alt_supp_.1[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Autonomy Support
+    rel_aut_supp = mean(alt_supp_.1[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Autonomy Support
+    sm_aut_supp = mean(alt_supp_.1[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Autonomy Support
+    
+    ### INSTRUMENTAL SUPPORT ###
+    gen_int_supp = mean(alt_supp_.2, na.rm = TRUE), # General Instrumental Support
+    fam_int_supp = mean(alt_supp_.2[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Instrumental Support
+    rel_int_supp = mean(alt_supp_.2[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Instrumental Support
+    sm_int_supp = mean(alt_supp_.2[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Instrumental Support
+    
+    ### INFORMATIONAL SUPPORT ###
+    gen_inf_supp = mean(alt_supp_.3, na.rm = TRUE), # General Informational Support
+    fam_inf_supp = mean(alt_supp_.3[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Informational Support
+    rel_inf_supp = mean(alt_supp_.3[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Informational Support
+    sm_inf_supp = mean(alt_supp_.3[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Informational Support
+    
+    ### EMOTIONAL SUPPORT ###
+    gen_emo_supp = mean(alt_supp_.4, na.rm = TRUE), # General Emotional Support
+    fam_emo_supp = mean(alt_supp_.4[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Emotional Support
+    rel_emo_supp = mean(alt_supp_.4[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious Emotional Support
+    sm_emo_supp = mean(alt_supp_.4[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Emotional Support
+    
+    ### RELIGIOUS/SPIRITUAL SUPPORT ###
+    gen_rel_supp = mean(alt_supp_.5, na.rm = TRUE), # General RS Support
+    fam_rel_supp = mean(alt_supp_.5[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family RS Support
+    rel_rel_supp = mean(alt_supp_.5[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE), # Religious RS Support
+    sm_rel_supp = mean(alt_supp_.5[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority RS Support
+    
+    ### COMPOSITE SUPPORT (all 6 types combined) ###
+    # General composite support - average of the sum of all 6 support types for each alter
+    gen_comp_supp = mean(alt_supp_ + alt_supp_.1 + alt_supp_.2 + alt_supp_.3 + alt_supp_.4 + alt_supp_.5, na.rm = TRUE),
+    
+    # Family composite support - average of the sum of all 6 support types for family alters
+    fam_comp_supp = mean((alt_supp_ + alt_supp_.1 + alt_supp_.2 + alt_supp_.3 + alt_supp_.4 + alt_supp_.5)[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE),
+    
+    # Religious composite support - average of the sum of all 6 support types for religious alters
+    rel_comp_supp = mean((alt_supp_ + alt_supp_.1 + alt_supp_.2 + alt_supp_.3 + alt_supp_.4 + alt_supp_.5)[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                   alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                   alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                   alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                   alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], na.rm = TRUE),
+    
+    # Sexual minority composite support - average of the sum of all 6 support types for SM alters
+    sm_comp_supp = mean((alt_supp_ + alt_supp_.1 + alt_supp_.2 + alt_supp_.3 + alt_supp_.4 + alt_supp_.5)[alt_si_.4 != 1], na.rm = TRUE)
   )
 
 ea_data <- left_join(ego_data, alter_var, by = ".egoID")
+
+data_density <- ego_density(ego_object)
+data_density$.egoID <- as.numeric(data_density$.egoID)
+data_density$density <- as.numeric(data_density$density)
+
+ea_data <- left_join(ea_data, data_density, by = ".egoID")
 ```
 
+## Descriptives
+```{r}
+tbl_summary(ea_data,
+            by = rel_identity,
+            include = c(
+              # RQ1 Network Structure
+              mean_age, fam_prop, rel_prop, sm_prop, density, 
+              gen_cont, fam_cont, rel_cont, sm_cont, 
+              # RQ2 Social Support
+              gen_idsupp, fam_idsupp, rel_idsupp, sm_idsupp, 
+              gen_est_supp, fam_est_supp, rel_est_supp, sm_est_supp, 
+              gen_aut_supp, fam_aut_supp, rel_aut_supp, sm_aut_supp, 
+              gen_int_supp, fam_int_supp, rel_int_supp, sm_int_supp, 
+              gen_inf_supp, fam_inf_supp, rel_inf_supp, sm_inf_supp, 
+              gen_emo_supp, fam_emo_supp, rel_emo_supp, sm_emo_supp, 
+              gen_rel_supp, fam_rel_supp, rel_rel_supp, sm_rel_supp, 
+              gen_comp_supp, fam_comp_supp, rel_comp_supp, sm_comp_supp),
+            missing = "no",
+            statistic = list(
+              all_continuous() ~ "{mean} ({sd})",
+              all_categorical() ~ "{n} ({p}%)"
+            ),
+            type = list(density ~ "continuous"),
+            digits = list(
+              all_continuous() ~ 2,
+              all_categorical() ~ c(0, 2)
+            ),
+            label = list(
+              mean_age ~ "Avg. Age of Alters", 
+              fam_prop ~ "Proportion of Family Alters", 
+              rel_prop ~ "Proportion of Family Alters", 
+              sm_prop ~ "Proportion of Family Alters", 
+              density ~ "Network Density", 
+              gen_cont ~ "General Contact Frequency", 
+              fam_cont ~ "Family Contact Frequency",  
+              rel_cont ~ "Religious Contact Frequency", 
+              sm_cont ~ "SM Contact Frequency", 
+              
+              # RQ2 Social Support
+              gen_idsupp ~ "General SO-Support", 
+              fam_idsupp ~ "Family SO-Support", 
+              rel_idsupp ~ "Religious SO-Support",
+              sm_idsupp ~ "SM SO-Support", 
+              
+              gen_est_supp ~ "General Esteem Support", 
+              fam_est_supp ~ "Family Esteem Support", 
+              rel_est_supp ~ "Religious Esteem Support", 
+              sm_est_supp ~ "SM Esteem Support", 
+              
+              gen_aut_supp ~ "General Autonomy Support", 
+              fam_aut_supp ~ "Family Autonomy Support", 
+              rel_aut_supp ~ "Religious Autonomy Support", 
+              sm_aut_supp ~ "SM Autonomy Support", 
+              
+              gen_int_supp ~ "General Instrumental Support", 
+              fam_int_supp ~ "Family Instrumental Support", 
+              rel_int_supp ~ "Religious Instrumental Support", 
+              sm_int_supp ~ "SM Instrumental Support", 
+              
+              gen_inf_supp ~ "General Informational Support", 
+              fam_inf_supp ~ "Family Instrumental Support",  
+              rel_inf_supp ~ "Religious Instrumental Support",  
+              sm_inf_supp ~ "SM Instrumental Support", 
+              
+              gen_emo_supp ~ "General Emotional Support", 
+              fam_emo_supp ~ "Family Emotional Support", 
+              rel_emo_supp ~ "Religious Emotional Support",  
+              sm_emo_supp ~ "SM Emotional Support", 
+              
+              gen_rel_supp ~ "General Religious Support", 
+              fam_rel_supp ~ "Family Religious Support", 
+              rel_rel_supp ~ "Religious Religious Support", 
+              sm_rel_supp ~ "SM Religious Support", 
+              
+              gen_comp_supp ~ "General Social Support", 
+              fam_comp_supp ~ "Family Social Support", 
+              rel_comp_supp ~ "Religious Social Support", 
+              sm_comp_supp ~ "SM Social Support"
+            ))
+```
+
+
 # Analysis
-## Family Proportion
+## Generalized Linear Models
+
+### Family Proportion
+
 ```{r}
 fam_prop_glm <- glm(fam_prop ~ rel_identity + ageyear,
                     data = ea_data,
@@ -266,7 +473,12 @@ parameters::equivalence_test(fam_prop_glm)
 #   pairs(adjust = "tukey")
 ```
 
-## Esteem Support
+## ANCOVA Models
+
+### Density
+
+### Esteem Support
+#### General
 ```{r}
 pacman::p_load(car)
 est_supp_model <- lm(est_supp ~ rel_identity + ageyear,
@@ -276,7 +488,8 @@ Anova(est_supp_model, type ="II")
 parameters::equivalence_test(est_supp_model)
 ```
 
-## Autonomy Support
+### Autonomy Support
+
 ```{r}
 pacman::p_load(car)
 aut_supp_model <- lm(aut_supp ~ rel_identity,
@@ -286,7 +499,8 @@ Anova(aut_supp_model, type ="II")
 parameters::equivalence_test(aut_supp_model)
 ```
 
-## Instrumental Support
+### Instrumental Support
+
 ```{r}
 pacman::p_load(car)
 int_supp_model <- lm(int_supp ~ rel_identity,
@@ -296,7 +510,8 @@ Anova(int_supp_model, type ="II")
 parameters::equivalence_test(int_supp_model)
 ```
 
-## Informational Support
+### Informational Support
+
 ```{r}
 pacman::p_load(car)
 inf_supp_model <- lm(inf_supp ~ rel_identity,
@@ -306,7 +521,8 @@ Anova(inf_supp_model, type ="II")
 parameters::equivalence_test(inf_supp_model)
 ```
 
-## Emotional Support
+### Emotional Support
+
 ```{r}
 pacman::p_load(car)
 emo_supp_model <- lm(emo_supp ~ rel_identity,
@@ -316,7 +532,8 @@ Anova(emo_supp_model, type ="II")
 parameters::equivalence_test(emo_supp_model)
 ```
 
-## Religious/Spiritual Support
+### Religious/Spiritual Support
+
 ```{r}
 pacman::p_load(car)
 rel_supp_model <- lm(rel_supp ~ rel_identity,
