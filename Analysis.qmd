@@ -3,6 +3,7 @@ title: "Analysis"
 author: "Seungju Kim"
 format:
   html:
+    embed-resources: true
     toc: true
     toc-depth: 6
     code-fold: true
@@ -22,7 +23,7 @@ pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car)
 
 ## Import Data
 
-```{r warning = FALSE}
+```{r warning = FALSE, echo=FALSE}
 # source(here("import_sav_data.R"))
 org_data <- read_sav(here("data", "SGM_Ego.sav"))
 data <- org_data
@@ -405,8 +406,8 @@ tbl_summary(ea_data,
             label = list(
               mean_age ~ "Avg. Age of Alters", 
               fam_prop ~ "Proportion of Family Alters", 
-              rel_prop ~ "Proportion of Family Alters", 
-              sm_prop ~ "Proportion of Family Alters", 
+              rel_prop ~ "Proportion of Religious Alters", 
+              sm_prop ~ "Proportion of SM Alters", 
               density ~ "Network Density", 
               gen_cont ~ "General Contact Frequency", 
               fam_cont ~ "Family Contact Frequency",  
