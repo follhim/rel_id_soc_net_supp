@@ -3085,7 +3085,13 @@ vertical-align: -.125em;
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#preparation" id="toc-preparation" class="nav-link active" data-scroll-target="#preparation">Preparation</a>
+  <li><a href="#changelog" id="toc-changelog" class="nav-link active" data-scroll-target="#changelog">Changelog</a>
+  <ul>
+  <li><a href="#section" id="toc-section" class="nav-link" data-scroll-target="#section">03.31.25</a></li>
+  <li><a href="#section-1" id="toc-section-1" class="nav-link" data-scroll-target="#section-1">3.21.25</a></li>
+  <li><a href="#section-2" id="toc-section-2" class="nav-link" data-scroll-target="#section-2">3.19.25</a></li>
+  </ul></li>
+  <li><a href="#preparation" id="toc-preparation" class="nav-link" data-scroll-target="#preparation">Preparation</a>
   <ul>
   <li><a href="#package" id="toc-package" class="nav-link" data-scroll-target="#package">Package</a></li>
   <li><a href="#import-data" id="toc-import-data" class="nav-link" data-scroll-target="#import-data">Import Data</a></li>
@@ -3094,7 +3100,7 @@ vertical-align: -.125em;
   <ul>
   <li><a href="#religious-identity" id="toc-religious-identity" class="nav-link" data-scroll-target="#religious-identity">Religious Identity</a>
   <ul>
-  <li><a href="#examine-open-religious-identities" id="toc-examine-open-religious-identities" class="nav-link" data-scroll-target="#examine-open-religious-identities">Examine Open Religious Identities</a></li>
+  <li><a href="#examine-open-text-religious-identities" id="toc-examine-open-text-religious-identities" class="nav-link" data-scroll-target="#examine-open-text-religious-identities">Examine Open-text Religious Identities</a></li>
   <li><a href="#creates-initial-categories" id="toc-creates-initial-categories" class="nav-link" data-scroll-target="#creates-initial-categories">Creates Initial Categories</a>
   <ul>
   <li><a href="#check-results" id="toc-check-results" class="nav-link" data-scroll-target="#check-results">Check Results</a></li>
@@ -3224,6 +3230,38 @@ vertical-align: -.125em;
 </header>
 
 
+<section id="changelog" class="level2">
+<h2 class="anchored" data-anchor-id="changelog">Changelog</h2>
+<section id="section" class="level3">
+<h3 class="anchored" data-anchor-id="section">03.31.25</h3>
+<p><strong>Updates</strong></p>
+<ul>
+<li>Simplified the religious identities (i.e., created a <code>Christian</code> and <code>Non-religious</code> group variable).</li>
+<li>Modified scoring to incorporate both religious identity and non-religious identity when coding <code>rel_identity</code>.</li>
+</ul>
+<p><strong>To do</strong></p>
+<ul>
+<li>Still need to look into network density. It is very high and may suggest issues with how it’s being scored.</li>
+<li>Examine the open text responses of religoius affiliation. I may be able to add a couple N’s to the <code>rel_identity</code>.</li>
+<li>Examine missing data mechanism.</li>
+</ul>
+</section>
+<section id="section-1" class="level3">
+<h3 class="anchored" data-anchor-id="section-1">3.21.25</h3>
+<p><strong>Updates</strong></p>
+<ul>
+<li>Minor edits</li>
+<li>Embeded resources TRUE for HTML</li>
+</ul>
+</section>
+<section id="section-2" class="level3">
+<h3 class="anchored" data-anchor-id="section-2">3.19.25</h3>
+<p><strong>Updates</strong></p>
+<ul>
+<li>Added all analytic models</li>
+</ul>
+</section>
+</section>
 <section id="preparation" class="level1">
 <h1>Preparation</h1>
 <section id="package" class="level2">
@@ -3253,33 +3291,39 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>How is <code>rel_identity</code> being coded?</strong></p>
-<p>Because more than 20+ religious affiliations were reported, we sought to employ several rules that remain consistent with present study’s focus: identifying those who stayed, left, or were never religious.</p>
+<p><strong>How is <code>rel_identity</code> being coded?</strong> Because participants reported 20+ religious affiliations, we established consistent categorization rules to identify those who stayed, left, or were never religious:</p>
 <ol type="1">
-<li>Create composite groups when possible.</li>
-</ol>
-<p>To simplify this process, we attempted to create two categories that captured smaller religious affiliations. <code>christian</code> was comprised of various religions associated with Christiantiy (i.e., LDS, Protestant, Orthodox, Other, Catholic); <code>not_rel</code> was comparised of various affiliations not assocaited with organized religion (i.e, agnosticism, atheism, non-religious, secular humanism, spiritual).</p>
-<ol start="2" type="1">
-<li>Use new and remaining variables (15) to identify “unexpected” responses.</li>
-</ol>
-<p>Participants were considered “unexpected” when …</p>
+<li><strong>Create composite variables for major groupings</strong>: We created two composite variables to capture broader religious categories:
 <ul>
-<li><p>they affiliated with <code>non_rel</code> and another religious affiliation. We consider these responses to be mutually exclusive (e.g., identifying as Christian and Atheist is conceptually conflicted). Conceptually conflicting responses may speak to varying interpretations of the question (e.g., raised in a Christian family, but was always Atheist).</p></li>
-<li><p>they affiliated with one religion growing up and presently with a different religion. We consider these responses to be considered a “switcher,” a term used to describe someone who “switched” to a different religion.</p></li>
-<li><p>they did not affiliate with a religion growing up, and presently identify with a religion.</p></li>
-</ul>
-<ol start="3" type="1">
-<li>Using the remaining responses and the 15 variables, we employ the following syntax:</li>
-</ol>
+<li><code>christian_past/curr</code>: Includes various Christian denominations (LDS, Protestant, Orthodox, Catholic, Other Christian)</li>
+<li><code>not_rel_past/curr</code>: Includes non-religious identifications (agnosticism, atheism, non-religious, none, secular humanism, spiritual)</li>
+</ul></li>
+<li><strong>Categorize each religion into three primary groups</strong>: For each religious tradition (Christianity, Buddhism, Judaism, etc.), participants were classified as:
 <ul>
-<li>If they were <code>not_rel_past</code> growing up and <code>not_rel_curr</code> = Never</li>
-<li>If they were religious growing up and <code>not_rel_curr</code> = Former</li>
-<li>If they were religious growing up and currently religious = Current</li>
-</ul>
+<li><code>Current</code>: Affiliated with the religion both growing up and currently AND was never non-religious (both past and present)</li>
+<li><code>Former</code>: Affiliated with the religion growing up but not currently AND was not non-religious in the past but is currently non-religious</li>
+<li><code>Never</code>: Never affiliated with the religion AND was non-religious both growing up and currently</li>
+</ul></li>
+<li><strong>Combine and clean individual religion classifications</strong>:
+<ul>
+<li>All individual religious category variables were combined into <code>rel_identity1</code> using the <code>unite()</code> function</li>
+</ul></li>
+<li><strong>Simplify multiple identical responses</strong>:
+<ul>
+<li>In <code>rel_identity2</code>, cases where all responses were identical (e.g., “Current; Current”) were simplified to a single term</li>
+<li>Mixed responses (e.g., “Current; Former”) were preserved as is</li>
+</ul></li>
+<li><strong>Create final classification</strong>:
+<ul>
+<li><code>rel_identity3</code> retained only pure “Current,” “Former,” or “Never” classifications</li>
+<li>All mixed or complex religious identity patterns were coded as NA</li>
+<li>This final categorization was converted to a factor variable as <code>rel_identity</code></li>
+</ul></li>
+</ol>
 </div>
 </div>
-<section id="examine-open-religious-identities" class="level3">
-<h3 class="anchored" data-anchor-id="examine-open-religious-identities">Examine Open Religious Identities</h3>
+<section id="examine-open-text-religious-identities" class="level3">
+<h3 class="anchored" data-anchor-id="examine-open-text-religious-identities">Examine Open-text Religious Identities</h3>
 <div class="callout callout-style-default callout-important callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -3299,120 +3343,119 @@ Important
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create religious identity variables for each religion</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create consolidated Christian variable first</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">christian_past =</span> <span class="fu">ifelse</span>(</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      rsi_past_7 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_8 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_9 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_10 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_11 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">christian_curr =</span> <span class="fu">ifelse</span>(</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      rsi_curr_7 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_8 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_9 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_10 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_11 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create consolidated non-religious variable</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">not_rel_past =</span> <span class="fu">ifelse</span>(</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      rsi_past_1 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_4 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_19 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_20 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_22 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_24 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">not_rel_curr =</span> <span class="fu">ifelse</span>(</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>      rsi_curr_1 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_4 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_19 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_20 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_22 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_24 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now create the religious identity categories for each religion</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_christian =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_bahai =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_buddhism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_confucianism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_daoism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_hinduism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_islam =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_jainism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_judaism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_native_american =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_paganism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_sikhism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_unitarian =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_zoroastrianism =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="co"># Unite all religious identity variables</span></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unite</span>(<span class="st">&quot;rel_identity1&quot;</span>, <span class="fu">starts_with</span>(<span class="st">&quot;rel_identity_&quot;</span>), <span class="at">na.rm =</span> <span class="cn">FALSE</span>, <span class="at">remove =</span> <span class="cn">FALSE</span>, <span class="at">sep =</span> <span class="st">&quot;; &quot;</span>)</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="co"># Clean up the united variable</span></span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; NA&quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;NA; &quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; ;&quot;</span>, <span class="st">&quot;;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; $&quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create consolidated Christian variable first</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">christian_past =</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>      rsi_past_7 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_8 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_9 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_10 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_11 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">christian_curr =</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      rsi_curr_7 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_8 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_9 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_10 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_11 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create consolidated non-religious variable</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">not_rel_past =</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>      rsi_past_1 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_4 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_19 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_20 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_22 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_past_24 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">not_rel_curr =</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>      rsi_curr_1 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_4 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_19 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_20 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_22 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">|</span> rsi_curr_24 <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now create the religious identity categories for each religion</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_christian =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>      christian_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> christian_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_bahai =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>      rsi_past_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_5 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_buddhism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>      rsi_past_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_6 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_confucianism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>      rsi_past_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_12 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_daoism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>      rsi_past_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_13 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_hinduism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>      rsi_past_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_14 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_islam =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>      rsi_past_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_15 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_jainism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>      rsi_past_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_16 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_judaism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>      rsi_past_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_17 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_native_american =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>      rsi_past_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_18 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_paganism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>      rsi_past_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_21 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_sikhism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>      rsi_past_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_23 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_unitarian =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>      rsi_past_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_25 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel_identity_zoroastrianism =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Current&quot;</span>,</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;Former&quot;</span>,</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>      rsi_past_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">&amp;</span> not_rel_past <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> not_rel_curr <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> rsi_curr_26 <span class="sc">==</span> <span class="dv">0</span> <span class="sc">~</span> <span class="st">&quot;Never&quot;</span>,</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="cn">NA_character_</span></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="co"># Unite all religious identity variables</span></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unite</span>(<span class="st">&quot;rel_identity1&quot;</span>, <span class="fu">starts_with</span>(<span class="st">&quot;rel_identity_&quot;</span>), <span class="at">na.rm =</span> <span class="cn">FALSE</span>, <span class="at">remove =</span> <span class="cn">FALSE</span>, <span class="at">sep =</span> <span class="st">&quot;; &quot;</span>)</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="co"># Clean up the united variable</span></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; NA&quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;NA; &quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; ;&quot;</span>, <span class="st">&quot;;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>rel_identity1 <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;; $&quot;</span>, <span class="st">&quot;&quot;</span>, data<span class="sc">$</span>rel_identity1)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 <section id="check-results" class="level4">
@@ -3425,38 +3468,22 @@ Important
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-                                                                                           Current 
-                                                                                               181 
-Current; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
-                                                                                            Former 
-                                                                                               170 
-                                                                                    Former; Former 
-                                                                                                 6 
-Former; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
- Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                16 
-                                                                                                NA 
-                                                                                                55 
-Never; Never; Former; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
- Never; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 6 
- Never; Never; Never; Never; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
-Never; Never; Never; Never; Never; Never; Never; Never; Current; Never; Never; Never; Never; Never 
-                                                                                                 1 
-                              Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
-                Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 2 
- Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Former; Never 
-                                                                                                 1 
-         Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                14 
-  Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                69 </code></pre>
+                                                                                         Current 
+                                                                                             181 
+                                                                                          Former 
+                                                                                             170 
+                                                                                  Former; Former 
+                                                                                               6 
+                                                                                              NA 
+                                                                                              66 
+                            Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
+                                                                                               1 
+              Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
+                                                                                               3 
+       Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
+                                                                                              32 
+Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
+                                                                                              67 </code></pre>
 </div>
 </div>
 </section>
@@ -3491,30 +3518,8 @@ Never; Never; Never; Never; Never; Never; Never; Never; Current; Never; Never; N
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-                                                                                           Current 
-                                                                                               181 
-Current; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
-                                                                                            Former 
-                                                                                               176 
-Former; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
- Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                16 
-                                                                                                NA 
-                                                                                                55 
-                                                                                             Never 
-                                                                                                86 
-Never; Never; Former; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
- Never; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 6 
- Never; Never; Never; Never; Never; Former; Never; Never; Never; Never; Never; Never; Never; Never 
-                                                                                                 1 
-Never; Never; Never; Never; Never; Never; Never; Never; Current; Never; Never; Never; Never; Never 
-                                                                                                 1 
- Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Former; Never 
-                                                                                                 1 </code></pre>
+Current  Former      NA   Never 
+    181     176      66     103 </code></pre>
 </div>
 </div>
 <p>All those that are neither Current, Former, or Never will be coded as <code>NA</code>.</p>
@@ -3527,7 +3532,7 @@ Never; Never; Never; Never; Never; Never; Never; Never; Current; Never; Never; N
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Current  Former   Never 
-    181     176      86 </code></pre>
+    181     176     103 </code></pre>
 </div>
 </div>
 </section>
@@ -3834,23 +3839,23 @@ Current  Former   Never
 <span id="cb24-77"><a href="#cb24-77" aria-hidden="true" tabindex="-1"></a>            ))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output cell-output-stderr">
-<pre><code>83 observations missing `rel_identity` have been removed. To include these observations, use `forcats::fct_na_value_to_level()` on `rel_identity` column before passing to `tbl_summary()`.</code></pre>
+<pre><code>66 observations missing `rel_identity` have been removed. To include these observations, use `forcats::fct_na_value_to_level()` on `rel_identity` column before passing to `tbl_summary()`.</code></pre>
 </div>
 <div class="cell-output-display">
-<div id="uinrzrogwu" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#uinrzrogwu table {
+<div id="wiwiwpknvn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#wiwiwpknvn table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#uinrzrogwu thead, #uinrzrogwu tbody, #uinrzrogwu tfoot, #uinrzrogwu tr, #uinrzrogwu td, #uinrzrogwu th {
+#wiwiwpknvn thead, #wiwiwpknvn tbody, #wiwiwpknvn tfoot, #wiwiwpknvn tr, #wiwiwpknvn td, #wiwiwpknvn th {
 border-style: none;
 }
-#uinrzrogwu p {
+#wiwiwpknvn p {
 margin: 0;
 padding: 0;
 }
-#uinrzrogwu .gt_table {
+#wiwiwpknvn .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -3875,11 +3880,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#uinrzrogwu .gt_caption {
+#wiwiwpknvn .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#uinrzrogwu .gt_title {
+#wiwiwpknvn .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -3890,7 +3895,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#uinrzrogwu .gt_subtitle {
+#wiwiwpknvn .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -3901,7 +3906,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#uinrzrogwu .gt_heading {
+#wiwiwpknvn .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -3912,12 +3917,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#uinrzrogwu .gt_bottom_border {
+#wiwiwpknvn .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uinrzrogwu .gt_col_headings {
+#wiwiwpknvn .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3931,7 +3936,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#uinrzrogwu .gt_col_heading {
+#wiwiwpknvn .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3950,7 +3955,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#uinrzrogwu .gt_column_spanner_outer {
+#wiwiwpknvn .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3961,13 +3966,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#uinrzrogwu .gt_column_spanner_outer:first-child {
+#wiwiwpknvn .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#uinrzrogwu .gt_column_spanner_outer:last-child {
+#wiwiwpknvn .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#uinrzrogwu .gt_column_spanner {
+#wiwiwpknvn .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -3978,10 +3983,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#uinrzrogwu .gt_spanner_row {
+#wiwiwpknvn .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#uinrzrogwu .gt_group_heading {
+#wiwiwpknvn .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4006,7 +4011,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#uinrzrogwu .gt_empty_group_heading {
+#wiwiwpknvn .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -4020,13 +4025,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#uinrzrogwu .gt_from_md > :first-child {
+#wiwiwpknvn .gt_from_md > :first-child {
 margin-top: 0;
 }
-#uinrzrogwu .gt_from_md > :last-child {
+#wiwiwpknvn .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#uinrzrogwu .gt_row {
+#wiwiwpknvn .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4044,7 +4049,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#uinrzrogwu .gt_stub {
+#wiwiwpknvn .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4056,7 +4061,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uinrzrogwu .gt_stub_row_group {
+#wiwiwpknvn .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4069,13 +4074,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#uinrzrogwu .gt_row_group_first td {
+#wiwiwpknvn .gt_row_group_first td {
 border-top-width: 2px;
 }
-#uinrzrogwu .gt_row_group_first th {
+#wiwiwpknvn .gt_row_group_first th {
 border-top-width: 2px;
 }
-#uinrzrogwu .gt_summary_row {
+#wiwiwpknvn .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4084,14 +4089,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uinrzrogwu .gt_first_summary_row {
+#wiwiwpknvn .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#uinrzrogwu .gt_first_summary_row.thick {
+#wiwiwpknvn .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#uinrzrogwu .gt_last_summary_row {
+#wiwiwpknvn .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4100,7 +4105,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uinrzrogwu .gt_grand_summary_row {
+#wiwiwpknvn .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4109,7 +4114,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uinrzrogwu .gt_first_grand_summary_row {
+#wiwiwpknvn .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4118,7 +4123,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#uinrzrogwu .gt_last_grand_summary_row_top {
+#wiwiwpknvn .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4127,10 +4132,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#uinrzrogwu .gt_striped {
+#wiwiwpknvn .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#uinrzrogwu .gt_table_body {
+#wiwiwpknvn .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4138,7 +4143,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uinrzrogwu .gt_footnotes {
+#wiwiwpknvn .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4151,7 +4156,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#uinrzrogwu .gt_footnote {
+#wiwiwpknvn .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -4159,7 +4164,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uinrzrogwu .gt_sourcenotes {
+#wiwiwpknvn .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4172,64 +4177,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#uinrzrogwu .gt_sourcenote {
+#wiwiwpknvn .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uinrzrogwu .gt_left {
+#wiwiwpknvn .gt_left {
 text-align: left;
 }
-#uinrzrogwu .gt_center {
+#wiwiwpknvn .gt_center {
 text-align: center;
 }
-#uinrzrogwu .gt_right {
+#wiwiwpknvn .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#uinrzrogwu .gt_font_normal {
+#wiwiwpknvn .gt_font_normal {
 font-weight: normal;
 }
-#uinrzrogwu .gt_font_bold {
+#wiwiwpknvn .gt_font_bold {
 font-weight: bold;
 }
-#uinrzrogwu .gt_font_italic {
+#wiwiwpknvn .gt_font_italic {
 font-style: italic;
 }
-#uinrzrogwu .gt_super {
+#wiwiwpknvn .gt_super {
 font-size: 65%;
 }
-#uinrzrogwu .gt_footnote_marks {
+#wiwiwpknvn .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#uinrzrogwu .gt_asterisk {
+#wiwiwpknvn .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#uinrzrogwu .gt_indent_1 {
+#wiwiwpknvn .gt_indent_1 {
 text-indent: 5px;
 }
-#uinrzrogwu .gt_indent_2 {
+#wiwiwpknvn .gt_indent_2 {
 text-indent: 10px;
 }
-#uinrzrogwu .gt_indent_3 {
+#wiwiwpknvn .gt_indent_3 {
 text-indent: 15px;
 }
-#uinrzrogwu .gt_indent_4 {
+#wiwiwpknvn .gt_indent_4 {
 text-indent: 20px;
 }
-#uinrzrogwu .gt_indent_5 {
+#wiwiwpknvn .gt_indent_5 {
 text-indent: 25px;
 }
-#uinrzrogwu .katex-display {
+#wiwiwpknvn .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#uinrzrogwu div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#wiwiwpknvn div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -4240,7 +4245,7 @@ height: 0px !important;
 <th id="label" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col"><strong>Characteristic</strong></th>
 <th id="stat_1" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>Current</strong>, N = 181<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
 <th id="stat_2" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>Former</strong>, N = 176<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
-<th id="stat_3" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>Never</strong>, N = 86<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
+<th id="stat_3" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>Never</strong>, N = 103<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
@@ -4248,247 +4253,247 @@ height: 0px !important;
 <td class="gt_row gt_left" headers="label">Avg. Age of Alters</td>
 <td class="gt_row gt_center" headers="stat_1">30.28 (6.41)</td>
 <td class="gt_row gt_center" headers="stat_2">30.93 (7.07)</td>
-<td class="gt_row gt_center" headers="stat_3">29.81 (6.39)</td>
+<td class="gt_row gt_center" headers="stat_3">30.28 (7.05)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Proportion of Family Alters</td>
 <td class="gt_row gt_center" headers="stat_1">0.28 (0.20)</td>
 <td class="gt_row gt_center" headers="stat_2">0.24 (0.19)</td>
-<td class="gt_row gt_center" headers="stat_3">0.25 (0.19)</td>
+<td class="gt_row gt_center" headers="stat_3">0.24 (0.19)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Proportion of Religious Alters</td>
 <td class="gt_row gt_center" headers="stat_1">0.72 (0.28)</td>
 <td class="gt_row gt_center" headers="stat_2">0.32 (0.23)</td>
-<td class="gt_row gt_center" headers="stat_3">0.27 (0.22)</td>
+<td class="gt_row gt_center" headers="stat_3">0.28 (0.22)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Proportion of SM Alters</td>
 <td class="gt_row gt_center" headers="stat_1">0.39 (0.27)</td>
 <td class="gt_row gt_center" headers="stat_2">0.47 (0.25)</td>
-<td class="gt_row gt_center" headers="stat_3">0.47 (0.26)</td>
+<td class="gt_row gt_center" headers="stat_3">0.45 (0.25)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Network Density</td>
 <td class="gt_row gt_center" headers="stat_1">0.97 (0.16)</td>
 <td class="gt_row gt_center" headers="stat_2">0.95 (0.19)</td>
-<td class="gt_row gt_center" headers="stat_3">0.97 (0.14)</td>
+<td class="gt_row gt_center" headers="stat_3">0.96 (0.17)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Contact Frequency</td>
 <td class="gt_row gt_center" headers="stat_1">5.44 (0.65)</td>
 <td class="gt_row gt_center" headers="stat_2">5.34 (0.76)</td>
-<td class="gt_row gt_center" headers="stat_3">5.30 (0.87)</td>
+<td class="gt_row gt_center" headers="stat_3">5.30 (0.91)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Contact Frequency</td>
 <td class="gt_row gt_center" headers="stat_1">5.75 (1.00)</td>
 <td class="gt_row gt_center" headers="stat_2">5.72 (1.13)</td>
-<td class="gt_row gt_center" headers="stat_3">5.70 (1.08)</td>
+<td class="gt_row gt_center" headers="stat_3">5.65 (1.12)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Contact Frequency</td>
 <td class="gt_row gt_center" headers="stat_1">5.52 (0.73)</td>
 <td class="gt_row gt_center" headers="stat_2">5.54 (1.16)</td>
-<td class="gt_row gt_center" headers="stat_3">5.19 (1.20)</td>
+<td class="gt_row gt_center" headers="stat_3">5.40 (1.18)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Contact Frequency</td>
 <td class="gt_row gt_center" headers="stat_1">5.56 (0.89)</td>
 <td class="gt_row gt_center" headers="stat_2">5.30 (1.14)</td>
-<td class="gt_row gt_center" headers="stat_3">5.27 (1.18)</td>
+<td class="gt_row gt_center" headers="stat_3">5.24 (1.25)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General SO-Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.16 (0.76)</td>
 <td class="gt_row gt_center" headers="stat_2">5.64 (0.57)</td>
-<td class="gt_row gt_center" headers="stat_3">5.53 (0.87)</td>
+<td class="gt_row gt_center" headers="stat_3">5.56 (0.85)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family SO-Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.01 (1.21)</td>
 <td class="gt_row gt_center" headers="stat_2">5.21 (1.14)</td>
-<td class="gt_row gt_center" headers="stat_3">5.24 (1.20)</td>
+<td class="gt_row gt_center" headers="stat_3">5.26 (1.28)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious SO-Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.06 (0.90)</td>
 <td class="gt_row gt_center" headers="stat_2">5.28 (0.99)</td>
-<td class="gt_row gt_center" headers="stat_3">5.24 (1.33)</td>
+<td class="gt_row gt_center" headers="stat_3">5.22 (1.38)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM SO-Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.48 (0.71)</td>
 <td class="gt_row gt_center" headers="stat_2">5.88 (0.52)</td>
-<td class="gt_row gt_center" headers="stat_3">5.75 (0.81)</td>
+<td class="gt_row gt_center" headers="stat_3">5.74 (0.78)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Esteem Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.16 (0.62)</td>
 <td class="gt_row gt_center" headers="stat_2">5.33 (0.57)</td>
-<td class="gt_row gt_center" headers="stat_3">5.27 (0.76)</td>
+<td class="gt_row gt_center" headers="stat_3">5.31 (0.75)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Esteem Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.19 (0.88)</td>
 <td class="gt_row gt_center" headers="stat_2">5.16 (0.88)</td>
-<td class="gt_row gt_center" headers="stat_3">5.22 (0.93)</td>
+<td class="gt_row gt_center" headers="stat_3">5.19 (1.00)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Esteem Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.15 (0.69)</td>
 <td class="gt_row gt_center" headers="stat_2">5.18 (0.88)</td>
-<td class="gt_row gt_center" headers="stat_3">5.03 (1.11)</td>
+<td class="gt_row gt_center" headers="stat_3">5.11 (1.07)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Esteem Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.28 (0.73)</td>
 <td class="gt_row gt_center" headers="stat_2">5.44 (0.71)</td>
-<td class="gt_row gt_center" headers="stat_3">5.40 (0.83)</td>
+<td class="gt_row gt_center" headers="stat_3">5.41 (0.84)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Autonomy Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.10 (0.66)</td>
 <td class="gt_row gt_center" headers="stat_2">5.32 (0.54)</td>
-<td class="gt_row gt_center" headers="stat_3">5.27 (0.74)</td>
+<td class="gt_row gt_center" headers="stat_3">5.32 (0.72)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Autonomy Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.97 (1.04)</td>
 <td class="gt_row gt_center" headers="stat_2">4.97 (0.98)</td>
-<td class="gt_row gt_center" headers="stat_3">5.18 (0.99)</td>
+<td class="gt_row gt_center" headers="stat_3">5.12 (1.06)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Autonomy Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.03 (0.81)</td>
 <td class="gt_row gt_center" headers="stat_2">5.03 (0.99)</td>
-<td class="gt_row gt_center" headers="stat_3">4.97 (1.06)</td>
+<td class="gt_row gt_center" headers="stat_3">5.02 (1.02)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Autonomy Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.33 (0.72)</td>
 <td class="gt_row gt_center" headers="stat_2">5.51 (0.66)</td>
-<td class="gt_row gt_center" headers="stat_3">5.46 (0.75)</td>
+<td class="gt_row gt_center" headers="stat_3">5.48 (0.78)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.97 (0.67)</td>
 <td class="gt_row gt_center" headers="stat_2">4.73 (1.01)</td>
-<td class="gt_row gt_center" headers="stat_3">4.77 (0.93)</td>
+<td class="gt_row gt_center" headers="stat_3">4.83 (1.00)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.11 (0.89)</td>
 <td class="gt_row gt_center" headers="stat_2">4.95 (1.03)</td>
-<td class="gt_row gt_center" headers="stat_3">5.01 (1.02)</td>
+<td class="gt_row gt_center" headers="stat_3">4.97 (1.12)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.99 (0.71)</td>
 <td class="gt_row gt_center" headers="stat_2">4.76 (1.09)</td>
-<td class="gt_row gt_center" headers="stat_3">4.64 (1.33)</td>
+<td class="gt_row gt_center" headers="stat_3">4.70 (1.28)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.09 (0.91)</td>
 <td class="gt_row gt_center" headers="stat_2">4.76 (1.25)</td>
-<td class="gt_row gt_center" headers="stat_3">4.72 (1.16)</td>
+<td class="gt_row gt_center" headers="stat_3">4.81 (1.19)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Informational Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.05 (0.60)</td>
 <td class="gt_row gt_center" headers="stat_2">4.97 (0.74)</td>
-<td class="gt_row gt_center" headers="stat_3">4.97 (0.88)</td>
+<td class="gt_row gt_center" headers="stat_3">5.01 (0.88)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.11 (0.95)</td>
 <td class="gt_row gt_center" headers="stat_2">4.66 (1.24)</td>
-<td class="gt_row gt_center" headers="stat_3">4.82 (1.05)</td>
+<td class="gt_row gt_center" headers="stat_3">4.79 (1.13)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.06 (0.69)</td>
 <td class="gt_row gt_center" headers="stat_2">4.69 (1.14)</td>
-<td class="gt_row gt_center" headers="stat_3">4.79 (1.05)</td>
+<td class="gt_row gt_center" headers="stat_3">4.83 (1.04)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Instrumental Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.20 (0.73)</td>
 <td class="gt_row gt_center" headers="stat_2">5.05 (0.96)</td>
-<td class="gt_row gt_center" headers="stat_3">5.09 (0.98)</td>
+<td class="gt_row gt_center" headers="stat_3">5.13 (1.00)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Emotional Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.02 (0.66)</td>
 <td class="gt_row gt_center" headers="stat_2">4.98 (0.70)</td>
-<td class="gt_row gt_center" headers="stat_3">4.95 (0.88)</td>
+<td class="gt_row gt_center" headers="stat_3">5.00 (0.89)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Emotional Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.00 (1.06)</td>
 <td class="gt_row gt_center" headers="stat_2">4.70 (1.12)</td>
-<td class="gt_row gt_center" headers="stat_3">4.76 (1.12)</td>
+<td class="gt_row gt_center" headers="stat_3">4.70 (1.18)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Emotional Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.98 (0.78)</td>
 <td class="gt_row gt_center" headers="stat_2">4.72 (1.11)</td>
-<td class="gt_row gt_center" headers="stat_3">4.68 (1.24)</td>
+<td class="gt_row gt_center" headers="stat_3">4.71 (1.24)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Emotional Support</td>
 <td class="gt_row gt_center" headers="stat_1">5.23 (0.76)</td>
 <td class="gt_row gt_center" headers="stat_2">5.18 (0.84)</td>
-<td class="gt_row gt_center" headers="stat_3">5.07 (1.01)</td>
+<td class="gt_row gt_center" headers="stat_3">5.15 (0.99)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Religious Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.83 (1.01)</td>
 <td class="gt_row gt_center" headers="stat_2">5.43 (1.44)</td>
-<td class="gt_row gt_center" headers="stat_3">5.50 (1.50)</td>
+<td class="gt_row gt_center" headers="stat_3">5.50 (1.54)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Religious Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.98 (1.08)</td>
 <td class="gt_row gt_center" headers="stat_2">5.15 (1.70)</td>
-<td class="gt_row gt_center" headers="stat_3">5.36 (1.69)</td>
+<td class="gt_row gt_center" headers="stat_3">5.33 (1.74)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Religious Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.87 (0.95)</td>
 <td class="gt_row gt_center" headers="stat_2">4.92 (1.71)</td>
-<td class="gt_row gt_center" headers="stat_3">5.24 (1.58)</td>
+<td class="gt_row gt_center" headers="stat_3">5.25 (1.55)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Religious Support</td>
 <td class="gt_row gt_center" headers="stat_1">4.82 (1.37)</td>
 <td class="gt_row gt_center" headers="stat_2">5.59 (1.60)</td>
-<td class="gt_row gt_center" headers="stat_3">5.56 (1.56)</td>
+<td class="gt_row gt_center" headers="stat_3">5.57 (1.63)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">General Social Support</td>
 <td class="gt_row gt_center" headers="stat_1">30.11 (3.50)</td>
 <td class="gt_row gt_center" headers="stat_2">30.76 (3.85)</td>
-<td class="gt_row gt_center" headers="stat_3">30.73 (4.80)</td>
+<td class="gt_row gt_center" headers="stat_3">30.96 (4.88)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">Family Social Support</td>
 <td class="gt_row gt_center" headers="stat_1">30.35 (4.91)</td>
 <td class="gt_row gt_center" headers="stat_2">29.60 (5.30)</td>
-<td class="gt_row gt_center" headers="stat_3">30.35 (5.60)</td>
+<td class="gt_row gt_center" headers="stat_3">30.10 (5.97)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="label">Religious Social Support</td>
 <td class="gt_row gt_center" headers="stat_1">30.08 (3.92)</td>
 <td class="gt_row gt_center" headers="stat_2">29.31 (5.56)</td>
-<td class="gt_row gt_center" headers="stat_3">29.35 (6.04)</td>
+<td class="gt_row gt_center" headers="stat_3">29.63 (5.91)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="label">SM Social Support</td>
 <td class="gt_row gt_center" headers="stat_1">30.95 (3.93)</td>
 <td class="gt_row gt_center" headers="stat_2">31.53 (4.58)</td>
-<td class="gt_row gt_center" headers="stat_3">31.32 (5.11)</td>
+<td class="gt_row gt_center" headers="stat_3">31.55 (5.28)</td>
 </tr>
 </tbody><tfoot class="gt_footnotes">
 <tr class="even">
@@ -4524,7 +4529,7 @@ height: 0px !important;
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Observations</td>
-<td style="text-align: right;">443 (83 missing obs. deleted)</td>
+<td style="text-align: right;">460 (66 missing obs. deleted)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Dependent variable</td>
@@ -4551,11 +4556,11 @@ height: 0px !important;
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">𝛘²(2)</td>
-<td style="text-align: right;">0.666</td>
+<td style="text-align: right;">0.781</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (Cragg-Uhler)</td>
-<td style="text-align: right;">0.001</td>
+<td style="text-align: right;">0.002</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (McFadden)</td>
@@ -4563,11 +4568,11 @@ height: 0px !important;
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">AIC</td>
-<td style="text-align: right;">334.514</td>
+<td style="text-align: right;">342.683</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">BIC</td>
-<td style="text-align: right;">346.795</td>
+<td style="text-align: right;">355.077</td>
 </tr>
 </tbody>
 </table>
@@ -4601,10 +4606,10 @@ height: 0px !important;
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">rel_identityNever</td>
-<td style="text-align: right;">-0.164</td>
-<td style="text-align: right;">0.300</td>
-<td style="text-align: right;">-0.548</td>
-<td style="text-align: right;">0.583</td>
+<td style="text-align: right;">-0.202</td>
+<td style="text-align: right;">0.284</td>
+<td style="text-align: right;">-0.711</td>
+<td style="text-align: right;">0.477</td>
 </tr>
 </tbody><tfoot>
 <tr class="even">
@@ -4632,7 +4637,7 @@ Parameter             |         90% CI |   SGPV | Equivalence |      p
 ----------------------------------------------------------------------
 (Intercept)           | [-1.22, -0.67] | &lt; .001 |    Rejected | &gt; .999
 rel identity [Former] | [-0.58,  0.21] | 0.485  |   Undecided | 0.571 
-rel identity [Never]  | [-0.66,  0.33] | 0.534  |   Undecided | 0.602 </code></pre>
+rel identity [Never]  | [-0.67,  0.27] | 0.440  |   Undecided | 0.617 </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -4658,7 +4663,7 @@ rel identity [Never]  | [-0.66,  0.33] | 0.534  |   Undecided | 0.602 </code></p
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Observations</td>
-<td style="text-align: right;">443 (83 missing obs. deleted)</td>
+<td style="text-align: right;">460 (66 missing obs. deleted)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Dependent variable</td>
@@ -4685,23 +4690,23 @@ rel identity [Never]  | [-0.66,  0.33] | 0.534  |   Undecided | 0.602 </code></p
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">𝛘²(2)</td>
-<td style="text-align: right;">75.991</td>
+<td style="text-align: right;">77.872</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (Cragg-Uhler)</td>
-<td style="text-align: right;">0.352</td>
+<td style="text-align: right;">0.351</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (McFadden)</td>
-<td style="text-align: right;">0.223</td>
+<td style="text-align: right;">0.222</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">AIC</td>
-<td style="text-align: right;">475.953</td>
+<td style="text-align: right;">491.657</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">BIC</td>
-<td style="text-align: right;">488.234</td>
+<td style="text-align: right;">504.051</td>
 </tr>
 </tbody>
 </table>
@@ -4735,9 +4740,9 @@ rel identity [Never]  | [-0.66,  0.33] | 0.534  |   Undecided | 0.602 </code></p
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">rel_identityNever</td>
-<td style="text-align: right;">-1.922</td>
-<td style="text-align: right;">0.293</td>
-<td style="text-align: right;">-6.556</td>
+<td style="text-align: right;">-1.895</td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">-6.888</td>
 <td style="text-align: right;">0.000</td>
 </tr>
 </tbody><tfoot>
@@ -4763,8 +4768,8 @@ rel identity [Never]  | [-0.66,  0.33] | 0.534  |   Undecided | 0.602 </code></p
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         odds.ratio    SE  df null z.ratio p.value
  Current / Former       5.38 1.243 Inf    1   7.283  &lt;.0001
- Current / Never        6.84 2.004 Inf    1   6.556  &lt;.0001
- Former / Never         1.27 0.369 Inf    1   0.824  0.6882
+ Current / Never        6.65 1.831 Inf    1   6.888  &lt;.0001
+ Former / Never         1.24 0.337 Inf    1   0.780  0.7154
 
 P value adjustment: tukey method for comparing a family of 3 estimates 
 Tests are performed on the log odds ratio scale </code></pre>
@@ -4788,7 +4793,7 @@ Tests are performed on the log odds ratio scale </code></pre>
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Observations</td>
-<td style="text-align: right;">442 (84 missing obs. deleted)</td>
+<td style="text-align: right;">459 (67 missing obs. deleted)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Dependent variable</td>
@@ -4815,23 +4820,23 @@ Tests are performed on the log odds ratio scale </code></pre>
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">𝛘²(2)</td>
-<td style="text-align: right;">2.856</td>
+<td style="text-align: right;">2.498</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (Cragg-Uhler)</td>
-<td style="text-align: right;">0.023</td>
+<td style="text-align: right;">0.019</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">Pseudo-R² (McFadden)</td>
-<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.010</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">AIC</td>
-<td style="text-align: right;">575.915</td>
+<td style="text-align: right;">595.082</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">BIC</td>
-<td style="text-align: right;">588.189</td>
+<td style="text-align: right;">607.469</td>
 </tr>
 </tbody>
 </table>
@@ -4865,10 +4870,10 @@ Tests are performed on the log odds ratio scale </code></pre>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-weight: bold;">rel_identityNever</td>
-<td style="text-align: right;">0.340</td>
-<td style="text-align: right;">0.264</td>
-<td style="text-align: right;">1.287</td>
-<td style="text-align: right;">0.198</td>
+<td style="text-align: right;">0.259</td>
+<td style="text-align: right;">0.250</td>
+<td style="text-align: right;">1.038</td>
+<td style="text-align: right;">0.299</td>
 </tr>
 </tbody><tfoot>
 <tr class="even">
@@ -4896,7 +4901,7 @@ Parameter             |         90% CI |   SGPV | Equivalence |     p
 ---------------------------------------------------------------------
 (Intercept)           | [-0.69, -0.19] | &lt; .001 |    Rejected | 0.956
 rel identity [Former] | [-0.03,  0.68] | 0.089  |   Undecided | 0.759
-rel identity [Never]  | [-0.09,  0.77] | 0.115  |   Undecided | 0.750</code></pre>
+rel identity [Never]  | [-0.15,  0.67] | 0.267  |   Undecided | 0.661</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -4923,8 +4928,8 @@ rel identity [Never]  | [-0.09,  0.77] | 0.115  |   Undecided | 0.750</code></pr
 
 Response: density
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity  0.0267   2  0.4562  0.634
-Residuals    12.8904 440               </code></pre>
+rel_identity  0.0185   2  0.3001 0.7409
+Residuals    14.0678 457               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -4933,9 +4938,9 @@ Residuals    12.8904 440               </code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former   0.0144 0.0181 440   0.792  0.7081
- Current - Never   -0.0039 0.0224 440  -0.174  0.9835
- Former - Never    -0.0183 0.0225 440  -0.811  0.6967
+ Current - Former  0.01435 0.0186 457   0.773  0.7199
+ Current - Never   0.00600 0.0217 457   0.277  0.9586
+ Former - Never   -0.00836 0.0218 457  -0.384  0.9220
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -4958,8 +4963,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: gen_cont
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity   1.523   2  1.3952 0.2489
-Residuals    239.633 439               </code></pre>
+rel_identity   1.574   2  1.3819 0.2522
+Residuals    259.762 456               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -4983,8 +4988,8 @@ Residuals    239.633 439               </code></pre>
 
 Response: fam_cont
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   0.14   2  0.0593 0.9424
-Residuals    418.71 367               </code></pre>
+rel_identity   0.58   2  0.2495 0.7793
+Residuals    439.37 378               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5007,11 +5012,9 @@ Residuals    418.71 367               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: rel_cont
-             Sum Sq  Df F value  Pr(&gt;F)  
-rel_identity   7.04   2  3.5042 0.03098 *
-Residuals    407.93 406                  
----
-Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
+             Sum Sq  Df F value Pr(&gt;F)
+rel_identity   1.26   2  0.6223 0.5372
+Residuals    426.51 421               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5020,9 +5023,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former  -0.0195 0.110 406  -0.177  0.9828
- Current - Never    0.3311 0.138 406   2.392  0.0453
- Former - Never     0.3506 0.142 406   2.475  0.0365
+ Current - Former  -0.0195 0.110 421  -0.177  0.9829
+ Current - Never    0.1232 0.130 421   0.945  0.6124
+ Former - Never     0.1427 0.134 421   1.066  0.5358
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5043,8 +5046,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: sm_cont
              Sum Sq  Df F value  Pr(&gt;F)  
-rel_identity   7.33   2   3.266 0.03915 *
-Residuals    460.27 410                  
+rel_identity   8.36   2  3.5655 0.02913 *
+Residuals    500.33 427                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5055,9 +5058,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former   0.2626 0.116 410   2.257  0.0632
- Current - Never    0.2919 0.144 410   2.024  0.1077
- Former - Never     0.0293 0.143 410   0.205  0.9772
+ Current - Former   0.2626 0.119 427   2.209  0.0707
+ Current - Never    0.3211 0.139 427   2.318  0.0544
+ Former - Never     0.0585 0.137 427   0.426  0.9047
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5081,8 +5084,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: gen_idsupp
               Sum Sq  Df F value    Pr(&gt;F)    
-rel_identity  20.963   2  20.414 3.332e-09 ***
-Residuals    225.408 439                      
+rel_identity  21.914   2  21.296 1.439e-09 ***
+Residuals    234.622 456                      
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5093,9 +5096,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former   -0.471 0.0760 439  -6.202  &lt;.0001
- Current - Never    -0.364 0.0938 439  -3.877  0.0004
- Former - Never      0.107 0.0944 439   1.138  0.4914
+ Current - Former  -0.4712 0.0760 456  -6.196  &lt;.0001
+ Current - Never   -0.3961 0.0885 456  -4.474  &lt;.0001
+ Former - Never     0.0751 0.0891 456   0.843  0.6767
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5116,8 +5119,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: fam_idsupp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   3.71   2  1.3341 0.2647
-Residuals    509.70 367               </code></pre>
+rel_identity   4.25   2  1.4861 0.2276
+Residuals    540.85 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5136,8 +5139,8 @@ Residuals    509.70 367               </code></pre>
 
 Response: rel_idsupp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   4.39   2  2.0958 0.1243
-Residuals    425.38 406               </code></pre>
+rel_identity   4.29   2  1.9486 0.1438
+Residuals    463.66 421               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5146,9 +5149,9 @@ Residuals    425.38 406               </code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former  -0.2210 0.112 406  -1.970  0.1210
- Current - Never   -0.1755 0.141 406  -1.242  0.4294
- Former - Never     0.0455 0.145 406   0.314  0.9470
+ Current - Former  -0.2210 0.115 421  -1.921  0.1339
+ Current - Never   -0.1589 0.136 421  -1.169  0.4727
+ Former - Never     0.0621 0.140 421   0.445  0.8968
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5169,8 +5172,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: sm_idsupp
               Sum Sq  Df F value    Pr(&gt;F)    
-rel_identity  13.422   2  15.493 3.263e-07 ***
-Residuals    177.594 410                      
+rel_identity  13.408   2  15.556 3.013e-07 ***
+Residuals    184.018 427                      
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5181,9 +5184,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former   -0.398 0.0723 410  -5.512  &lt;.0001
- Current - Never    -0.267 0.0896 410  -2.982  0.0085
- Former - Never      0.131 0.0889 410   1.477  0.3031
+ Current - Former   -0.398 0.0721 427  -5.526  &lt;.0001
+ Current - Never    -0.261 0.0840 427  -3.106  0.0057
+ Former - Never      0.137 0.0833 427   1.650  0.2258
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5207,8 +5210,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: gen_comp_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   43.2   2  1.4061 0.2462
-Residuals    6739.5 439               </code></pre>
+rel_identity   59.7   2  1.8898 0.1523
+Residuals    7205.7 456               </code></pre>
 </div>
 </div>
 </section>
@@ -5226,9 +5229,9 @@ Residuals    6739.5 439               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: fam_comp_supp
-             Sum Sq  Df F value Pr(&gt;F)
-rel_identity   49.2   2  0.9097 0.4036
-Residuals    9923.9 367               </code></pre>
+              Sum Sq  Df F value Pr(&gt;F)
+rel_identity    42.6   2  0.7594 0.4687
+Residuals    10609.5 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5247,8 +5250,8 @@ Residuals    9923.9 367               </code></pre>
 
 Response: rel_comp_supp
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity    57.3   2  1.1423 0.3201
-Residuals    10186.2 406               </code></pre>
+rel_identity    49.6   2  0.9849 0.3743
+Residuals    10591.3 421               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5257,9 +5260,9 @@ Residuals    10186.2 406               </code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former   0.7662 0.549 406   1.396  0.3440
- Current - Never    0.7274 0.692 406   1.052  0.5447
- Former - Never    -0.0387 0.708 406  -0.055  0.9984
+ Current - Former    0.766 0.550 421   1.394  0.3449
+ Current - Never     0.452 0.650 421   0.696  0.7662
+ Former - Never     -0.314 0.667 421  -0.471  0.8850
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5280,8 +5283,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: sm_comp_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   28.1   2  0.7113 0.4916
-Residuals    8110.3 410               </code></pre>
+rel_identity   34.9   2  0.8548 0.4261
+Residuals    8728.0 427               </code></pre>
 </div>
 </div>
 </section>
@@ -5303,8 +5306,8 @@ Residuals    8110.3 410               </code></pre>
 
 Response: gen_est_supp
               Sum Sq  Df F value  Pr(&gt;F)  
-rel_identity   2.885   2  3.6126 0.02779 *
-Residuals    175.266 439                  
+rel_identity   3.193   2  3.9603 0.01972 *
+Residuals    183.803 456                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5325,8 +5328,8 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 
 Response: fam_est_supp
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity   0.159   2  0.1003 0.9046
-Residuals    290.056 367               </code></pre>
+rel_identity   0.048   2  0.0294  0.971
+Residuals    311.657 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5344,9 +5347,9 @@ Residuals    290.056 367               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: rel_est_supp
-              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   1.209   2  0.8303 0.4366
-Residuals    295.521 406               </code></pre>
+             Sum Sq  Df F value Pr(&gt;F)
+rel_identity   0.28   2  0.1923 0.8251
+Residuals    307.02 421               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5355,9 +5358,9 @@ Residuals    295.521 406               </code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former  -0.0334 0.0935 406  -0.357  0.9321
- Current - Never    0.1202 0.1178 406   1.021  0.5643
- Former - Never     0.1536 0.1206 406   1.274  0.4105
+ Current - Former  -0.0334 0.0936 421  -0.357  0.9322
+ Current - Never    0.0362 0.1107 421   0.327  0.9427
+ Former - Never     0.0696 0.1136 421   0.613  0.8132
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5378,8 +5381,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: sm_est_supp
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity   2.052   2  1.8603 0.1569
-Residuals    226.182 410               </code></pre>
+rel_identity   2.101   2  1.8781 0.1541
+Residuals    238.888 427               </code></pre>
 </div>
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -5388,9 +5391,9 @@ Residuals    226.182 410               </code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former  -0.1527 0.0816 410  -1.872  0.1482
- Current - Never   -0.1210 0.1011 410  -1.197  0.4557
- Former - Never     0.0317 0.1003 410   0.316  0.9465
+ Current - Former  -0.1527 0.0821 427  -1.859  0.1521
+ Current - Never   -0.1253 0.0957 427  -1.309  0.3908
+ Former - Never     0.0273 0.0949 427   0.288  0.9553
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5413,9 +5416,9 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 <pre><code>Anova Table (Type II tests)
 
 Response: gen_aut_supp
-             Sum Sq  Df F value   Pr(&gt;F)   
-rel_identity   4.62   2  5.7184 0.003534 **
-Residuals    177.35 439                    
+              Sum Sq  Df F value   Pr(&gt;F)   
+rel_identity   5.314   2  6.5858 0.001515 **
+Residuals    183.986 456                    
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5436,8 +5439,8 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 
 Response: fam_aut_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   2.35   2  1.1506 0.3176
-Residuals    374.35 367               </code></pre>
+rel_identity   1.37   2  0.6495 0.5229
+Residuals    397.44 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5456,8 +5459,8 @@ Residuals    374.35 367               </code></pre>
 
 Response: rel_aut_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   0.19   2  0.1127 0.8934
-Residuals    350.36 406               </code></pre>
+rel_identity   0.01   2  0.0041 0.9959
+Residuals    360.24 421               </code></pre>
 </div>
 </div>
 </section>
@@ -5475,9 +5478,9 @@ Residuals    350.36 406               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: sm_aut_supp
-              Sum Sq  Df F value Pr(&gt;F)  
-rel_identity   2.694   2  2.7378 0.0659 .
-Residuals    201.754 410                 
+              Sum Sq  Df F value  Pr(&gt;F)  
+rel_identity   2.879   2  2.8482 0.05905 .
+Residuals    215.811 427                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5501,8 +5504,8 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 
 Response: gen_int_supp
              Sum Sq  Df F value  Pr(&gt;F)  
-rel_identity   5.40   2  3.5642 0.02914 *
-Residuals    332.81 439                  
+rel_identity   5.02   2  3.1712 0.04288 *
+Residuals    361.11 456                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5513,9 +5516,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate     SE  df t.ratio p.value
- Current - Former   0.2368 0.0923 439   2.565  0.0286
- Current - Never    0.1939 0.1140 439   1.700  0.2062
- Former - Never    -0.0429 0.1147 439  -0.374  0.9258
+ Current - Former   0.2368 0.0943 456   2.510  0.0332
+ Current - Never    0.1372 0.1098 456   1.249  0.4250
+ Former - Never    -0.0996 0.1105 456  -0.901  0.6398
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5536,8 +5539,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: fam_int_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   1.98   2  1.0487 0.3514
-Residuals    345.71 367               </code></pre>
+rel_identity   2.23   2  1.1227 0.3265
+Residuals    374.82 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5556,8 +5559,8 @@ Residuals    345.71 367               </code></pre>
 
 Response: rel_int_supp
              Sum Sq  Df F value Pr(&gt;F)  
-rel_identity   8.15   2   4.104 0.0172 *
-Residuals    403.34 406                 
+rel_identity   6.75   2  3.3908 0.0346 *
+Residuals    419.32 421                 
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5568,9 +5571,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former    0.229 0.109 406   2.095  0.0921
- Current - Never     0.356 0.138 406   2.587  0.0271
- Former - Never      0.127 0.141 406   0.903  0.6386
+ Current - Former   0.2288 0.109 421   2.093  0.0926
+ Current - Never    0.2904 0.129 421   2.245  0.0650
+ Former - Never     0.0615 0.133 421   0.464  0.8884
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5590,9 +5593,9 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 <pre><code>Anova Table (Type II tests)
 
 Response: sm_int_supp
-             Sum Sq  Df F value   Pr(&gt;F)   
-rel_identity  11.71   2  4.7661 0.008991 **
-Residuals    503.81 410                    
+             Sum Sq  Df F value  Pr(&gt;F)  
+rel_identity  10.18   2  4.0731 0.01769 *
+Residuals    533.64 427                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5615,9 +5618,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 <pre><code>Anova Table (Type II tests)
 
 Response: gen_inf_supp
-              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   0.718   2  0.7002  0.497
-Residuals    225.195 439               </code></pre>
+             Sum Sq  Df F value Pr(&gt;F)
+rel_identity   0.59   2  0.5628   0.57
+Residuals    239.00 456               </code></pre>
 </div>
 </div>
 </section>
@@ -5635,9 +5638,9 @@ Residuals    225.195 439               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: fam_inf_supp
-             Sum Sq  Df F value  Pr(&gt;F)   
-rel_identity  15.40   2  6.4831 0.00171 **
-Residuals    435.85 367                   
+             Sum Sq  Df F value   Pr(&gt;F)   
+rel_identity  15.78   2  6.4509 0.001759 **
+Residuals    462.40 378                    
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5648,9 +5651,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former    0.450 0.126 367   3.569  0.0012
- Current - Never     0.284 0.157 367   1.813  0.1668
- Former - Never     -0.166 0.159 367  -1.042  0.5509
+ Current - Former    0.450 0.128 378   3.516  0.0014
+ Current - Never     0.316 0.151 378   2.088  0.0937
+ Former - Never     -0.134 0.154 378  -0.869  0.6604
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5670,9 +5673,9 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 <pre><code>Anova Table (Type II tests)
 
 Response: rel_inf_supp
-             Sum Sq  Df F value   Pr(&gt;F)   
-rel_identity  11.76   2   6.495 0.001673 **
-Residuals    367.70 406                    
+             Sum Sq  Df F value  Pr(&gt;F)   
+rel_identity  11.49   2  6.3228 0.00197 **
+Residuals    382.45 421                   
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5683,9 +5686,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former    0.368 0.104 406   3.524  0.0014
- Current - Never     0.262 0.131 406   1.995  0.1147
- Former - Never     -0.105 0.134 406  -0.783  0.7135
+ Current - Former    0.368 0.104 421   3.519  0.0014
+ Current - Never     0.228 0.124 421   1.848  0.1554
+ Former - Never     -0.139 0.127 421  -1.099  0.5153
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5706,8 +5709,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: sm_inf_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   1.75   2  1.1202 0.3272
-Residuals    320.03 410               </code></pre>
+rel_identity   1.68   2  1.0554  0.349
+Residuals    340.28 427               </code></pre>
 </div>
 </div>
 </section>
@@ -5729,8 +5732,8 @@ Residuals    320.03 410               </code></pre>
 
 Response: gen_emo_supp
               Sum Sq  Df F value Pr(&gt;F)
-rel_identity   0.366   2   0.351 0.7042
-Residuals    228.945 439               </code></pre>
+rel_identity   0.176   2  0.1651 0.8478
+Residuals    243.520 456               </code></pre>
 </div>
 </div>
 </section>
@@ -5748,9 +5751,9 @@ Residuals    228.945 439               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: fam_emo_supp
-             Sum Sq  Df F value Pr(&gt;F)  
-rel_identity   7.04   2  2.9291 0.0547 .
-Residuals    440.94 367                 
+             Sum Sq  Df F value  Pr(&gt;F)  
+rel_identity   8.03   2  3.2533 0.03973 *
+Residuals    466.45 378                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5761,9 +5764,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former   0.2947 0.127 367   2.326  0.0535
- Current - Never    0.2380 0.158 367   1.511  0.2871
- Former - Never    -0.0567 0.160 367  -0.355  0.9330
+ Current - Former 0.294691 0.128 378   2.295  0.0577
+ Current - Never  0.295349 0.152 378   1.944  0.1280
+ Former - Never   0.000658 0.154 378   0.004  1.0000
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5784,8 +5787,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: rel_emo_supp
              Sum Sq  Df F value  Pr(&gt;F)  
-rel_identity   7.77   2    3.85 0.02206 *
-Residuals    409.55 406                  
+rel_identity   7.28   2  3.5373 0.02996 *
+Residuals    432.99 421                  
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5796,9 +5799,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former   0.2611 0.110 406   2.372  0.0475
- Current - Never    0.3065 0.139 406   2.210  0.0707
- Former - Never     0.0454 0.142 406   0.320  0.9452
+ Current - Former   0.2611 0.111 421   2.350  0.0503
+ Current - Never    0.2716 0.131 421   2.067  0.0981
+ Former - Never     0.0105 0.135 421   0.078  0.9967
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5818,9 +5821,9 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 <pre><code>Anova Table (Type II tests)
 
 Response: sm_emo_supp
-             Sum Sq  Df F value Pr(&gt;F)
-rel_identity   1.26   2  0.8772 0.4167
-Residuals    294.44 410               </code></pre>
+              Sum Sq  Df F value Pr(&gt;F)
+rel_identity   0.416   2  0.2886 0.7495
+Residuals    307.598 427               </code></pre>
 </div>
 </div>
 </section>
@@ -5842,8 +5845,8 @@ Residuals    294.44 410               </code></pre>
 
 Response: gen_rel_supp
              Sum Sq  Df F value    Pr(&gt;F)    
-rel_identity  41.87   2  12.475 5.375e-06 ***
-Residuals    736.78 439                      
+rel_identity  43.24   2  12.546 4.966e-06 ***
+Residuals    785.90 456                      
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5854,9 +5857,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former  -0.6036 0.137 439  -4.395  &lt;.0001
- Current - Never   -0.6662 0.170 439  -3.927  0.0003
- Former - Never    -0.0627 0.171 439  -0.367  0.9284
+ Current - Former  -0.6036 0.139 456  -4.337  0.0001
+ Current - Never   -0.6649 0.162 456  -4.103  0.0001
+ Former - Never    -0.0613 0.163 456  -0.376  0.9251
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>
@@ -5877,8 +5880,8 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 
 Response: fam_rel_supp
              Sum Sq  Df F value Pr(&gt;F)
-rel_identity   7.38   2  1.7082 0.1826
-Residuals    792.67 367               </code></pre>
+rel_identity   6.93   2  1.5637 0.2107
+Residuals    837.41 378               </code></pre>
 </div>
 </div>
 </section>
@@ -5896,9 +5899,11 @@ Residuals    792.67 367               </code></pre>
 <pre><code>Anova Table (Type II tests)
 
 Response: rel_rel_supp
-             Sum Sq  Df F value Pr(&gt;F)
-rel_identity   7.54   2  1.9239 0.1474
-Residuals    795.32 406               </code></pre>
+             Sum Sq  Df F value  Pr(&gt;F)  
+rel_identity   9.15   2   2.331 0.09846 .
+Residuals    825.90 421                  
+---
+Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
 </div>
 </section>
@@ -5917,8 +5922,8 @@ Residuals    795.32 406               </code></pre>
 
 Response: sm_rel_supp
              Sum Sq  Df F value    Pr(&gt;F)    
-rel_identity  57.50   2  12.704 4.437e-06 ***
-Residuals    927.86 410                      
+rel_identity  59.19   2  12.738 4.236e-06 ***
+Residuals    992.19 427                      
 ---
 Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
@@ -5929,9 +5934,9 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast         estimate    SE  df t.ratio p.value
- Current - Former  -0.7739 0.165 410  -4.685  &lt;.0001
- Current - Never   -0.7427 0.205 410  -3.628  0.0009
- Former - Never     0.0312 0.203 410   0.153  0.9871
+ Current - Former  -0.7739 0.167 427  -4.624  &lt;.0001
+ Current - Never   -0.7508 0.195 427  -3.849  0.0004
+ Former - Never     0.0231 0.193 427   0.119  0.9922
 
 P value adjustment: tukey method for comparing a family of 3 estimates </code></pre>
 </div>

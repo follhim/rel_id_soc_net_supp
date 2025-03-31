@@ -13,6 +13,34 @@ editor_options:
   chunk_output_type: console
 ---
 
+## Changelog
+### 3.31.25
+
+**Updates**
+
+-   Simplified the religious identities (i.e., created a `Christian` and `Non-religious` group variable).
+-   Modified scoring to incorporate both religious identity and non-religious identity when coding `rel_identity`. 
+
+**To do**
+
+-   Still need to look into network density. It is very high and may suggest issues with how it's being scored.
+-   Examine the open text responses of religoius affiliation. I may be able to add a couple N's to the `rel_identity`.
+-   Examine missing data mechanism. 
+
+### 3.21.25
+
+**Updates**
+
+-   Minor edits
+-   Embeded resources TRUE for HTML 
+
+
+### 3.19.25
+
+**Updates**
+
+-   Added all analytic models
+
 # Preparation
 
 ## Package
@@ -36,29 +64,31 @@ data[data == -99] <- NA
 
 ::: callout-note
 **How is `rel_identity` being coded?**
+Because participants reported 20+ religious affiliations, we established consistent categorization rules to identify those who stayed, left, or were never religious:
 
-Because more than 20+ religious affiliations were reported, we sought to employ several rules that remain consistent with present study's focus: identifying those who stayed, left, or were never religious.
+1. **Create composite variables for major groupings**:
+   We created two composite variables to capture broader religious categories:
+   - `christian_past/curr`: Includes various Christian denominations (LDS, Protestant, Orthodox, Catholic, Other Christian)
+   - `not_rel_past/curr`: Includes non-religious identifications (agnosticism, atheism, non-religious, none, secular humanism, spiritual)
 
-1.  Create composite groups when possible.
+2. **Categorize each religion into three primary groups**:
+   For each religious tradition (Christianity, Buddhism, Judaism, etc.), participants were classified as:
+   - `Current`: Affiliated with the religion both growing up and currently AND was never non-religious (both past and present)
+   - `Former`: Affiliated with the religion growing up but not currently AND was not non-religious in the past but is currently non-religious
+   - `Never`: Never affiliated with the religion AND was non-religious both growing up and currently
 
-To simplify this process, we attempted to create two categories that captured smaller religious affiliations. `christian` was comprised of various religions associated with Christiantiy (i.e., LDS, Protestant, Orthodox, Other, Catholic); `not_rel` was comparised of various affiliations not assocaited with organized religion (i.e, agnosticism, atheism, non-religious, secular humanism, spiritual).
+3. **Combine and clean individual religion classifications**:
+   - All individual religious category variables were combined into `rel_identity1` using the `unite()` function
 
-2.  Use new and remaining variables (15) to identify "unexpected" responses. 
+4. **Simplify multiple identical responses**:
+   - In `rel_identity2`, cases where all responses were identical (e.g., "Current; Current") were simplified to a single term
+   - Mixed responses (e.g., "Current; Former") were preserved as is
 
-Participants were considered "unexpected" when ...
+5. **Create final classification**:
+   - `rel_identity3` retained only pure "Current," "Former," or "Never" classifications
+   - All mixed or complex religious identity patterns were coded as NA
+   - This final categorization was converted to a factor variable as `rel_identity`
 
--   they affiliated with `non_rel` and another religious affiliation. We consider these responses to be mutually exclusive (e.g., identifying as Christian and Atheist is conceptually conflicted). Conceptually conflicting responses may speak to varying interpretations of the question (e.g., raised in a Christian family, but was always Atheist).
-
--   they affiliated with one religion growing up and presently with a different religion. We consider these responses to be considered a "switcher," a term used to describe someone who "switched" to a different religion. 
-
--   they did not affiliate with a religion growing up, and presently identify with a religion. 
-
-
-3.  Using the remaining responses and the 15 variables, we employ the following syntax:
-
--   If they were `not_rel_past` growing up and `not_rel_curr` = Never
--   If they were religious growing up and `not_rel_curr` = Former
--   If they were religious growing up and currently religious = Current
 :::
 
 ### Examine Open-text Religious Identities
@@ -68,7 +98,6 @@ This has not been done yet.
 
 ### Creates Initial Categories
 ```{r warning = FALSE}
-# Create religious identity variables for each religion
 data <- data %>%
   mutate(
     # Create consolidated Christian variable first
@@ -88,87 +117,87 @@ data <- data %>%
     
     # Now create the religious identity categories for each religion
     rel_identity_christian = case_when(
-      christian_past == 1 & christian_curr == 1 & not_rel_curr == 0 ~ "Current",
-      christian_past == 1 & christian_curr == 0 & not_rel_curr == 1 ~ "Former",
-      christian_past == 0 & not_rel_past == 1 & christian_curr == 0 ~ "Never",
+      christian_past == 1 & christian_curr == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      christian_past == 1 & christian_curr == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      christian_past == 0 & not_rel_past == 1 & not_rel_curr == 1 & christian_curr == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_bahai = case_when(
-      rsi_past_5 == 1 & rsi_curr_5 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_5 == 1 & rsi_curr_5 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_5 == 0 & not_rel_past == 1 & rsi_curr_5 == 0 ~ "Never",
+      rsi_past_5 == 1 & rsi_curr_5 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_5 == 1 & rsi_curr_5 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_5 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_5 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_buddhism = case_when(
-      rsi_past_6 == 1 & rsi_curr_6 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_6 == 1 & rsi_curr_6 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_6 == 0 & not_rel_past == 1 & rsi_curr_6 == 0 ~ "Never",
+      rsi_past_6 == 1 & rsi_curr_6 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_6 == 1 & rsi_curr_6 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_6 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_6 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_confucianism = case_when(
-      rsi_past_12 == 1 & rsi_curr_12 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_12 == 1 & rsi_curr_12 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_12 == 0 & not_rel_past == 1 & rsi_curr_12 == 0 ~ "Never",
+      rsi_past_12 == 1 & rsi_curr_12 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_12 == 1 & rsi_curr_12 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_12 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_12 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_daoism = case_when(
-      rsi_past_13 == 1 & rsi_curr_13 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_13 == 1 & rsi_curr_13 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_13 == 0 & not_rel_past == 1 & rsi_curr_13 == 0 ~ "Never",
+      rsi_past_13 == 1 & rsi_curr_13 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_13 == 1 & rsi_curr_13 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_13 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_13 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_hinduism = case_when(
-      rsi_past_14 == 1 & rsi_curr_14 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_14 == 1 & rsi_curr_14 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_14 == 0 & not_rel_past == 1 & rsi_curr_14 == 0 ~ "Never",
+      rsi_past_14 == 1 & rsi_curr_14 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_14 == 1 & rsi_curr_14 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_14 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_14 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_islam = case_when(
-      rsi_past_15 == 1 & rsi_curr_15 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_15 == 1 & rsi_curr_15 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_15 == 0 & not_rel_past == 1 & rsi_curr_15 == 0 ~ "Never",
+      rsi_past_15 == 1 & rsi_curr_15 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_15 == 1 & rsi_curr_15 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_15 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_15 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_jainism = case_when(
-      rsi_past_16 == 1 & rsi_curr_16 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_16 == 1 & rsi_curr_16 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_16 == 0 & not_rel_past == 1 & rsi_curr_16 == 0 ~ "Never",
+      rsi_past_16 == 1 & rsi_curr_16 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_16 == 1 & rsi_curr_16 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_16 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_16 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_judaism = case_when(
-      rsi_past_17 == 1 & rsi_curr_17 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_17 == 1 & rsi_curr_17 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_17 == 0 & not_rel_past == 1 & rsi_curr_17 == 0 ~ "Never",
+      rsi_past_17 == 1 & rsi_curr_17 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_17 == 1 & rsi_curr_17 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_17 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_17 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_native_american = case_when(
-      rsi_past_18 == 1 & rsi_curr_18 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_18 == 1 & rsi_curr_18 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_18 == 0 & not_rel_past == 1 & rsi_curr_18 == 0 ~ "Never",
+      rsi_past_18 == 1 & rsi_curr_18 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_18 == 1 & rsi_curr_18 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_18 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_18 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_paganism = case_when(
-      rsi_past_21 == 1 & rsi_curr_21 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_21 == 1 & rsi_curr_21 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_21 == 0 & not_rel_past == 1 & rsi_curr_21 == 0 ~ "Never",
+      rsi_past_21 == 1 & rsi_curr_21 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_21 == 1 & rsi_curr_21 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_21 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_21 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_sikhism = case_when(
-      rsi_past_23 == 1 & rsi_curr_23 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_23 == 1 & rsi_curr_23 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_23 == 0 & not_rel_past == 1 & rsi_curr_23 == 0 ~ "Never",
+      rsi_past_23 == 1 & rsi_curr_23 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_23 == 1 & rsi_curr_23 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_23 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_23 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_unitarian = case_when(
-      rsi_past_25 == 1 & rsi_curr_25 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_25 == 1 & rsi_curr_25 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_25 == 0 & not_rel_past == 1 & rsi_curr_25 == 0 ~ "Never",
+      rsi_past_25 == 1 & rsi_curr_25 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_25 == 1 & rsi_curr_25 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_25 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_25 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_zoroastrianism = case_when(
-      rsi_past_26 == 1 & rsi_curr_26 == 1 & not_rel_curr == 0 ~ "Current",
-      rsi_past_26 == 1 & rsi_curr_26 == 0 & not_rel_curr == 1 ~ "Former",
-      rsi_past_26 == 0 & not_rel_past == 1 & rsi_curr_26 == 0 ~ "Never",
+      rsi_past_26 == 1 & rsi_curr_26 == 1 & not_rel_past == 0 & not_rel_curr == 0 ~ "Current",
+      rsi_past_26 == 1 & rsi_curr_26 == 0 & not_rel_past == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_26 == 0 & not_rel_past == 1 & not_rel_curr == 1 & rsi_curr_26 == 0 ~ "Never",
       TRUE ~ NA_character_
     )
   )
@@ -182,7 +211,6 @@ data$rel_identity1 <- gsub("; NA", "", data$rel_identity1)
 data$rel_identity1 <- gsub("NA; ", "", data$rel_identity1)
 data$rel_identity1 <- gsub("; ;", ";", data$rel_identity1)
 data$rel_identity1 <- gsub("; $", "", data$rel_identity1)
-
 ```
 
 #### Check Results
