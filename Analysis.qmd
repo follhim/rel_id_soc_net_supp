@@ -34,179 +34,200 @@ data[data == -99] <- NA
 
 ## Religious Identity
 
-### Creates Categories
+::: callout-note
+**How is `rel_identity` being coded?**
 
+Because more than 20+ religious affiliations were reported, we sought to employ several rules that remain consistent with present study's focus: identifying those who stayed, left, or were never religious.
+
+1.  Create composite groups when possible.
+
+To simplify this process, we attempted to create two categories that captured smaller religious affiliations. `christian` was comprised of various religions associated with Christiantiy (i.e., LDS, Protestant, Orthodox, Other, Catholic); `not_rel` was comparised of various affiliations not assocaited with organized religion (i.e, agnosticism, atheism, non-religious, secular humanism, spiritual).
+
+2.  Use new and remaining variables (15) to identify "unexpected" responses. 
+
+Participants were considered "unexpected" when ...
+
+-   they affiliated with `non_rel` and another religious affiliation. We consider these responses to be mutually exclusive (e.g., identifying as Christian and Atheist is conceptually conflicted). Conceptually conflicting responses may speak to varying interpretations of the question (e.g., raised in a Christian family, but was always Atheist).
+
+-   they affiliated with one religion growing up and presently with a different religion. We consider these responses to be considered a "switcher," a term used to describe someone who "switched" to a different religion. 
+
+-   they did not affiliate with a religion growing up, and presently identify with a religion. 
+
+
+3.  Using the remaining responses and the 15 variables, we employ the following syntax:
+
+-   If they were `not_rel_past` growing up and `not_rel_curr` = Never
+-   If they were religious growing up and `not_rel_curr` = Former
+-   If they were religious growing up and currently religious = Current
+:::
+
+### Examine Open-text Religious Identities
+:::callout-important
+This has not been done yet.
+:::
+
+### Creates Initial Categories
 ```{r warning = FALSE}
+# Create religious identity variables for each religion
 data <- data %>%
   mutate(
-    rel_identity_agnosticism = case_when(
-      rsi_past_1 == 1 & rsi_curr_1 == 1 ~ "Never",
-      rsi_past_1 == 0 & rsi_curr_1 == 1 ~ "DFormer",
-      TRUE ~ NA_character_
+    # Create consolidated Christian variable first
+    christian_past = ifelse(
+      rsi_past_7 == 1 | rsi_past_8 == 1 | rsi_past_9 == 1 | rsi_past_10 == 1 | rsi_past_11 == 1, 1, 0
     ),
-    rel_identity_atheism = case_when(
-      rsi_past_4 == 1 & rsi_curr_4 == 1 ~ "Never",
-      rsi_past_4 == 0 & rsi_curr_4 == 1 ~ "DFormer",
+    christian_curr = ifelse(
+      rsi_curr_7 == 1 | rsi_curr_8 == 1 | rsi_curr_9 == 1 | rsi_curr_10 == 1 | rsi_curr_11 == 1, 1, 0
+    ),
+    # Create consolidated non-religious variable
+    not_rel_past = ifelse(
+      rsi_past_1 == 1 | rsi_past_4 == 1 | rsi_past_19 == 1 | rsi_past_20 == 1 | rsi_past_22 == 1 | rsi_past_24 == 1, 1, 0
+    ),
+    not_rel_curr = ifelse(
+      rsi_curr_1 == 1 | rsi_curr_4 == 1 | rsi_curr_19 == 1 | rsi_curr_20 == 1 | rsi_curr_22 == 1 | rsi_curr_24 == 1, 1, 0
+    ),
+    
+    # Now create the religious identity categories for each religion
+    rel_identity_christian = case_when(
+      christian_past == 1 & christian_curr == 1 & not_rel_curr == 0 ~ "Current",
+      christian_past == 1 & christian_curr == 0 & not_rel_curr == 1 ~ "Former",
+      christian_past == 0 & not_rel_past == 1 & christian_curr == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_bahai = case_when(
-      rsi_past_5 == 1 & rsi_curr_5 == 1 ~ "Current",
-      rsi_past_5 == 1 & rsi_curr_5 == 0 ~ "Former",
+      rsi_past_5 == 1 & rsi_curr_5 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_5 == 1 & rsi_curr_5 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_5 == 0 & not_rel_past == 1 & rsi_curr_5 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_buddhism = case_when(
-      rsi_past_6 == 1 & rsi_curr_6 == 1 ~ "Current",
-      rsi_past_6 == 1 & rsi_curr_6 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_lds = case_when(
-      rsi_past_7 == 1 & rsi_curr_7 == 1 ~ "Current",
-      rsi_past_7 == 1 & rsi_curr_7 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_protestant = case_when(
-      rsi_past_8 == 1 & rsi_curr_8 == 1 ~ "Current",
-      rsi_past_8 == 1 & rsi_curr_8 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_orthodox = case_when(
-      rsi_past_9 == 1 & rsi_curr_9 == 1 ~ "Current",
-      rsi_past_9 == 1 & rsi_curr_9 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_catholic = case_when(
-      rsi_past_10 == 1 & rsi_curr_10 == 1 ~ "Current",
-      rsi_past_10 == 1 & rsi_curr_10 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_other_christian = case_when(
-      rsi_past_11 == 1 & rsi_curr_11 == 1 ~ "Current",
-      rsi_past_11 == 1 & rsi_curr_11 == 0 ~ "Former",
+      rsi_past_6 == 1 & rsi_curr_6 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_6 == 1 & rsi_curr_6 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_6 == 0 & not_rel_past == 1 & rsi_curr_6 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_confucianism = case_when(
-      rsi_past_12 == 1 & rsi_curr_12 == 1 ~ "Current",
-      rsi_past_12 == 1 & rsi_curr_12 == 0 ~ "Former",
+      rsi_past_12 == 1 & rsi_curr_12 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_12 == 1 & rsi_curr_12 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_12 == 0 & not_rel_past == 1 & rsi_curr_12 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_daoism = case_when(
-      rsi_past_13 == 1 & rsi_curr_13 == 1 ~ "Current",
-      rsi_past_13 == 1 & rsi_curr_13 == 0 ~ "Former",
+      rsi_past_13 == 1 & rsi_curr_13 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_13 == 1 & rsi_curr_13 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_13 == 0 & not_rel_past == 1 & rsi_curr_13 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_hinduism = case_when(
-      rsi_past_14 == 1 & rsi_curr_14 == 1 ~ "Current",
-      rsi_past_14 == 1 & rsi_curr_14 == 0 ~ "Former",
+      rsi_past_14 == 1 & rsi_curr_14 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_14 == 1 & rsi_curr_14 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_14 == 0 & not_rel_past == 1 & rsi_curr_14 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_islam = case_when(
-      rsi_past_15 == 1 & rsi_curr_15 == 1 ~ "Current",
-      rsi_past_15 == 1 & rsi_curr_15 == 0 ~ "Former",
+      rsi_past_15 == 1 & rsi_curr_15 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_15 == 1 & rsi_curr_15 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_15 == 0 & not_rel_past == 1 & rsi_curr_15 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_jainism = case_when(
-      rsi_past_16 == 1 & rsi_curr_16 == 1 ~ "Current",
-      rsi_past_16 == 1 & rsi_curr_16 == 0 ~ "Former",
+      rsi_past_16 == 1 & rsi_curr_16 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_16 == 1 & rsi_curr_16 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_16 == 0 & not_rel_past == 1 & rsi_curr_16 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_judaism = case_when(
-      rsi_past_17 == 1 & rsi_curr_17 == 1 ~ "Current",
-      rsi_past_17 == 1 & rsi_curr_17 == 0 ~ "Former",
+      rsi_past_17 == 1 & rsi_curr_17 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_17 == 1 & rsi_curr_17 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_17 == 0 & not_rel_past == 1 & rsi_curr_17 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_native_american = case_when(
-      rsi_past_18 == 1 & rsi_curr_18 == 1 ~ "Current",
-      rsi_past_18 == 1 & rsi_curr_18 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_non_religious = case_when(
-      rsi_past_19 == 1 & rsi_curr_19 == 1 ~ "Never",
-      rsi_past_19 == 0  & rsi_curr_19 == 1 ~ "DFormer",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_none = case_when(
-      rsi_past_20 == 1 & rsi_curr_20 == 1 ~ "Never",
-      rsi_past_20 == 0 & rsi_curr_20 == 1 ~ "DFormer",
+      rsi_past_18 == 1 & rsi_curr_18 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_18 == 1 & rsi_curr_18 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_18 == 0 & not_rel_past == 1 & rsi_curr_18 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_paganism = case_when(
-      rsi_past_21 == 1 & rsi_curr_21 == 1 ~ "Current",
-      rsi_past_21 == 1 & rsi_curr_21 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_secular_humanism = case_when(
-      rsi_past_22 == 1 & rsi_curr_22 == 1 ~ "Never",
-      rsi_past_22 == 0 & rsi_curr_22 == 1 ~ "DFormer",
+      rsi_past_21 == 1 & rsi_curr_21 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_21 == 1 & rsi_curr_21 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_21 == 0 & not_rel_past == 1 & rsi_curr_21 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_sikhism = case_when(
-      rsi_past_23 == 1 & rsi_curr_23 == 1 ~ "Current",
-      rsi_past_23 == 1 & rsi_curr_23 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_spiritual = case_when(
-      rsi_past_24 == 1 & rsi_curr_24 == 1 ~ "Never",
-      rsi_past_24 == 0 & rsi_curr_24 == 1 ~ "Former",
+      rsi_past_23 == 1 & rsi_curr_23 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_23 == 1 & rsi_curr_23 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_23 == 0 & not_rel_past == 1 & rsi_curr_23 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_unitarian = case_when(
-      rsi_past_25 == 1 & rsi_curr_25 == 1 ~ "Current",
-      rsi_past_25 == 1 & rsi_curr_25 == 0 ~ "Former",
+      rsi_past_25 == 1 & rsi_curr_25 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_25 == 1 & rsi_curr_25 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_25 == 0 & not_rel_past == 1 & rsi_curr_25 == 0 ~ "Never",
       TRUE ~ NA_character_
     ),
     rel_identity_zoroastrianism = case_when(
-      rsi_past_26 == 1 & rsi_curr_26 == 1 ~ "Current",
-      rsi_past_26 == 1 & rsi_curr_26 == 0 ~ "Former",
-      TRUE ~ NA_character_
-    ),
-    rel_identity_other = case_when(
-      rsi_past_27 == 1 & rsi_curr_27 == 1 ~ "Current",
-      rsi_past_27 == 1 & rsi_curr_27 == 0 ~ "Former",
+      rsi_past_26 == 1 & rsi_curr_26 == 1 & not_rel_curr == 0 ~ "Current",
+      rsi_past_26 == 1 & rsi_curr_26 == 0 & not_rel_curr == 1 ~ "Former",
+      rsi_past_26 == 0 & not_rel_past == 1 & rsi_curr_26 == 0 ~ "Never",
       TRUE ~ NA_character_
     )
-  ) %>%
-  unite("rel_identity1", starts_with("rel_identity_"), na.rm = F, remove = F, sep = "; ")
+  )
 
+# Unite all religious identity variables
+data <- data %>%
+  unite("rel_identity1", starts_with("rel_identity_"), na.rm = FALSE, remove = FALSE, sep = "; ")
+
+# Clean up the united variable
 data$rel_identity1 <- gsub("; NA", "", data$rel_identity1)
 data$rel_identity1 <- gsub("NA; ", "", data$rel_identity1)
 data$rel_identity1 <- gsub("; ;", ";", data$rel_identity1)
 data$rel_identity1 <- gsub("; $", "", data$rel_identity1)
+
 ```
 
-### Examine Religious variable
+#### Check Results
 
 ```{r warning = FALSE}
+# View the distribution
 table(data$rel_identity1)
 ```
 
-### Recode Religious Identity
+### Recode Religious Identity into Final Groups
 
 ```{r warning = FALSE}
+# Create simplified religious identity categories
 data <- data %>%
   mutate(rel_identity2 = case_when(
-    str_detect(rel_identity1, "Current") ~ "Current",
-    str_detect(rel_identity1, "DFormer") ~ "Former",
-    !str_detect(rel_identity1, "Never") ~ "Former",
-    rel_identity1 == "Never; Never" ~ "Never",
-    rel_identity1 == "Never; Former" ~ "Former",
-    rel_identity1 == "Former; Never" ~ "Former",
-    TRUE ~ rel_identity1  # leave as is if it contains "Never"
+    # Single responses - keep as is
+    rel_identity1 %in% c("Current", "Former", "Never", NA) ~ rel_identity1,
+    
+    # Check for multiple identical responses
+    grepl("^Current(; Current)*$", rel_identity1) ~ "Current",
+    grepl("^Former(; Former)*$", rel_identity1) ~ "Former",  
+    grepl("^Never(; Never)*$", rel_identity1) ~ "Never",
+    
+    # All other mixed responses - keep as is
+    TRUE ~ rel_identity1
   ))
 ```
 
-```{r warning = FALSE}
+#### Check Results
+```{r}
 table(data$rel_identity2)
-data$rel_identity <- as.factor(data$rel_identity2)
 ```
 
-### Remove Abnormal Responses
+All those that are neither Current, Former, or Never will be coded as `NA`.
 
-Remove Response 279 This response selected too many religious identifications, some of which are arguabley mutally exclusive.
+```{r}
+data$rel_identity3 <- ifelse(data$rel_identity2 == "Current" | data$rel_identity2 == "Former" | data$rel_identity2 == "Never", data$rel_identity2, NA)
+table(data$rel_identity3)
+```
 
+### Factor Them
 ```{r warning = FALSE}
-# data <- data %>%
-#   select(-279)
+data$rel_identity <- as.factor(data$rel_identity3)
 ```
+
 
 # EgoR Object
 
@@ -377,6 +398,7 @@ ea_data <- left_join(ea_data, data_density, by = ".egoID")
 ```
 
 ## Descriptives
+
 ```{r warning = FALSE}
 tbl_summary(ea_data,
             by = rel_identity,
@@ -457,11 +479,12 @@ tbl_summary(ea_data,
             ))
 ```
 
-
 # Analysis
+
 ## Generalized Linear Models
 
 ### Family Proportion
+
 ```{r warning = FALSE}
 fam_prop_glm <- glm(fam_prop ~ rel_identity,
                     data = ea_data,
@@ -476,6 +499,7 @@ parameters::equivalence_test(fam_prop_glm)
 ```
 
 ### Religious Proportion
+
 ```{r warning = FALSE}
 rel_prop_glm <- glm(rel_prop ~ rel_identity,
                     data = ea_data,
@@ -490,6 +514,7 @@ emmeans(rel_prop_glm, specs = "rel_identity", type = "response") %>%
 ```
 
 ### SM Proportion
+
 ```{r warning = FALSE}
 sm_prop_glm <- glm(sm_prop ~ rel_identity,
                     data = ea_data,
@@ -506,6 +531,7 @@ parameters::equivalence_test(sm_prop_glm)
 ## ANCOVA Models
 
 ### Density
+
 ```{r warning = FALSE}
 density_model <- lm(density ~ rel_identity,
                       data = ea_data)
@@ -515,9 +541,10 @@ emmeans(density_model, specs = "rel_identity", type = "response") %>%
   pairs(adjust = "tukey")
 ```
 
-
 ### Contact
-#### General 
+
+#### General
+
 ```{r warning = FALSE}
 gen_cont_model <- lm(gen_cont ~ rel_identity,
                       data = ea_data)
@@ -527,7 +554,8 @@ Anova(gen_cont_model, type ="II")
 #   pairs(adjust = "tukey")
 ```
 
-#### Family 
+#### Family
+
 ```{r warning = FALSE}
 fam_cont_model <- lm(fam_cont ~ rel_identity,
                       data = ea_data)
@@ -538,7 +566,8 @@ Anova(fam_cont_model, type ="II")
 #   pairs(adjust = "tukey")
 ```
 
-#### Religious 
+#### Religious
+
 ```{r warning = FALSE}
 rel_cont_model <- lm(rel_cont ~ rel_identity,
                       data = ea_data)
@@ -550,6 +579,7 @@ emmeans(rel_cont_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Sexual Minority
+
 ```{r warning = FALSE}
 sm_cont_model <- lm(sm_cont ~ rel_identity,
                       data = ea_data)
@@ -561,7 +591,9 @@ emmeans(sm_cont_model, specs = "rel_identity", type = "response") %>%
 ```
 
 ### SO Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
@@ -573,6 +605,7 @@ emmeans(gen_idsupp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
                       data = ea_data)
@@ -581,6 +614,7 @@ Anova(fam_idsupp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
                       data = ea_data)
@@ -592,6 +626,7 @@ emmeans(rel_idsupp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
@@ -603,7 +638,9 @@ emmeans(sm_idsupp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 ### Composite Social Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
                       data = ea_data)
@@ -612,6 +649,7 @@ Anova(gen_comp_supp_model, type ="II")
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
                       data = ea_data)
@@ -622,6 +660,7 @@ Anova(fam_comp_supp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
                       data = ea_data)
@@ -633,6 +672,7 @@ emmeans(rel_comp_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
                       data = ea_data)
@@ -641,7 +681,9 @@ Anova(sm_comp_supp_model, type ="II")
 ```
 
 ### Esteem Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
@@ -650,6 +692,7 @@ Anova(gen_est_supp_model, type ="II")
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
                       data = ea_data)
@@ -658,6 +701,7 @@ Anova(fam_est_supp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
                       data = ea_data)
@@ -669,6 +713,7 @@ emmeans(rel_est_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
                       data = ea_data)
@@ -680,7 +725,9 @@ emmeans(sm_est_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 ### Autonomy Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
@@ -689,6 +736,7 @@ Anova(gen_aut_supp_model, type ="II")
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
                       data = ea_data)
@@ -697,6 +745,7 @@ Anova(fam_aut_supp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
                       data = ea_data)
@@ -705,6 +754,7 @@ Anova(rel_aut_supp_model, type ="II")
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
                       data = ea_data)
@@ -713,7 +763,9 @@ Anova(sm_aut_supp_model, type ="II")
 ```
 
 ### Instrumental Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
@@ -725,6 +777,7 @@ emmeans(gen_int_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
                       data = ea_data)
@@ -733,6 +786,7 @@ Anova(fam_int_supp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
                       data = ea_data)
@@ -744,6 +798,7 @@ emmeans(rel_int_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
                       data = ea_data)
@@ -752,7 +807,9 @@ Anova(sm_int_supp_model, type ="II")
 ```
 
 ### Informational Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
@@ -761,6 +818,7 @@ Anova(gen_inf_supp_model, type ="II")
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
                       data = ea_data)
@@ -772,6 +830,7 @@ emmeans(fam_inf_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
                       data = ea_data)
@@ -783,6 +842,7 @@ emmeans(rel_inf_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
                       data = ea_data)
@@ -791,7 +851,9 @@ Anova(sm_inf_supp_model, type ="II")
 ```
 
 ### Emotional Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
@@ -800,6 +862,7 @@ Anova(gen_emo_supp_model, type ="II")
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
@@ -811,6 +874,7 @@ emmeans(fam_emo_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
                       data = ea_data)
@@ -822,6 +886,7 @@ emmeans(rel_emo_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
                       data = ea_data)
@@ -830,7 +895,9 @@ Anova(sm_emo_supp_model, type ="II")
 ```
 
 ### Religious Support
+
 #### General
+
 ```{r warning = FALSE}
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
@@ -842,6 +909,7 @@ emmeans(gen_rel_supp_model, specs = "rel_identity", type = "response") %>%
 ```
 
 #### Family
+
 ```{r warning = FALSE}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
@@ -850,6 +918,7 @@ Anova(fam_rel_supp_model, type ="II")
 ```
 
 #### Religious Contact
+
 ```{r warning = FALSE}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
@@ -858,6 +927,7 @@ Anova(rel_rel_supp_model, type ="II")
 ```
 
 #### SM Contact
+
 ```{r warning = FALSE}
 sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
                       data = ea_data)
@@ -867,3 +937,5 @@ Anova(sm_rel_supp_model, type ="II")
 emmeans(sm_rel_supp_model, specs = "rel_identity", type = "response") %>%
   pairs(adjust = "tukey")
 ```
+
+:::

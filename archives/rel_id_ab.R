@@ -1,9 +1,9 @@
 # Check Currents
-which(data$rel_identity1 == "Former; Never")
+which(data$rel_identity2 == "Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Never; Current")
 
 ## Check one response
 paired_format <- data %>% 
-  slice(111) %>% 
+  slice(51) %>% 
   select(rsi_curr_1:rsi_curr_27, rsi_past_1:rsi_past_27) %>%
   tidyr::pivot_longer(cols = everything(), names_to = "name", values_to = "value") %>%
   tidyr::separate(name, into = c("rsi", "type", "index"), sep = "_") %>%
