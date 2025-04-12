@@ -15,15 +15,21 @@ editor_options:
 
 ## Changelog
 
+### 4.12.25
+
+**Updates**
+
+-   updated `Religious Identity Rules`, to include the review for NA responses. 
+
 ### 4.05.25
 
 **Updates**
 
--   `density` has been fixed! `No` was coded as `2`, thus, all responses were treated as `Yes`. I recoded `2` into `0`, and saw realistic density values. 
+-   `density` has been fixed! `No` was coded as `2`, thus, all responses were treated as `Yes`. I recoded `2` into `0`, and saw realistic density values.
 -   Created open text examination excel file for coding NA responses.
--   Created `des_report`, report with descriptive statistics (e.g., M, SD, missingness, range, skew). 
--   Recoded Alter support variables, `I dont know` is now `NA`. 
--   Reorganized how ego-alter variables are created for easier readibility. 
+-   Created `des_report`, report with descriptive statistics (e.g., M, SD, missingness, range, skew).
+-   Recoded Alter support variables, `I dont know` is now `NA`.
+-   Reorganized how ego-alter variables are created for easier readibility.
 -   Created `religious importance` and `religious attendance` variables.
 
 **To do**
@@ -85,21 +91,23 @@ des_report <- describe(na_data) %>%
 miss_report <- miss_var_summary(na_data, order = F, add_cumsum = T)
 
 des_report$n_miss <- miss_report$n_miss
-des_report$pct_miss <- miss_report$pct_miss
+des_report$pct_miss <- miss_report$pct_miss %>%
+  round(digits = 2)
 des_report$n_miss_cumsum <- miss_report$n_miss_cumsum
 
 des_report <- des_report %>%
   select(n, n_miss, pct_miss, mean, sd, median, min, max, range, skew, kurtosis, n_miss_cumsum)
+
+DT::datatable(des_report)
 ```
 
 ```{r}
 data[data == -99] <- NA
 ```
 
-
 # Create Ego Variables
 
-## Religious Identity
+## Religious Identity Rules
 
 ::: callout-note
 **How is `rel_identity` being coded?** Because participants reported 20+ religious affiliations, we established consistent categorization rules to identify those who stayed, left, or were never religious:
@@ -115,13 +123,20 @@ data[data == -99] <- NA
     -   All individual religious category variables were combined into `rel_identity1` using the `unite()` function
 4.  **Simplify multiple identical responses**:
     -   In `rel_identity2`, cases where all responses were identical (e.g., "Current; Current") were simplified to a single term
-    -   Mixed responses (e.g., "Current; Former") were preserved as is
-5.  **Create final classification**:
+    -   Mixed responses (e.g., "Current; Former") were preserved as is.
+5.  **Review NA responses**
+    -   All NA respondents are examined independently by two coders, looking at all responses.
+    -   Empty or NA responses for `rsi_past` or `rsi_curr` variables were coded as missing.
+    -   If a respondent identified with organized religion in the past, but does NOT identify with a religious or non-religious identity, they were coded as `NA`.
+        -   Due to a lack of information, we cannot assume that not identifying with a religious identity later is the same as identifying as a non-religious identity.
+    -   If a respondent identified with both a religious and non-religious identity (mutually exclusive) they were coded as `NA`.
+    -   If disagreement between coders could not be resolved, the respondent was coded as `NA`.
+    -   Agreement by two coders for a respondent as either `Current`, `Former`, or `Never` subsequently had their `rel_identity2` recoded appropriately.
+6.  **Create final classification**:
     -   `rel_identity3` retained only pure "Current," "Former," or "Never" classifications
     -   All mixed or complex religious identity patterns were coded as NA
     -   This final categorization was converted to a factor variable as `rel_identity`
 :::
-
 
 ### Creates Initial Categories
 
@@ -305,12 +320,14 @@ data <- data %>%
 ## Create Network Data
 
 ### Remove text variables
+
 ```{r}
 data_text <- data %>% 
   select(-contains("TEXT"))
 ```
 
 ### Recode Values
+
 ```{r}
 data_text <- rename(data_text,
                     alt_ra_2 = alr_ra_2,
@@ -340,6 +357,7 @@ data_text <- data_text %>%
 ```
 
 ### Create Egor Object
+
 ```{r warning = FALSE}
 ego_object <- onefile_to_egor(egos = data_text,
                       ID.vars = list(ego = "egoID"),
@@ -371,6 +389,7 @@ alter_data <- type.convert(alter_data, as.is = FALSE)
 # Create Ego-Alter Variables
 
 ## Network Structures
+
 ```{r}
 # First, calculate basic network structure metrics
 alter_var_structure <- alter_data %>%
@@ -392,6 +411,7 @@ alter_var_structure <- alter_data %>%
 ```
 
 ## Contact Frequency
+
 ```{r}
 # Contact metrics
 alter_var_contact <- alter_data %>%
@@ -412,6 +432,7 @@ alter_var_contact <- alter_data %>%
 ```
 
 ## SO-Specific Support
+
 ```{r}
 # SO-Specific Support metrics
 alter_var_idsupp <- alter_data %>%
@@ -431,6 +452,7 @@ alter_var_idsupp <- alter_data %>%
 ```
 
 ## Esteem Support
+
 ```{r}
 # Esteem Support metrics
 alter_var_est <- alter_data %>%
@@ -450,6 +472,7 @@ alter_var_est <- alter_data %>%
 ```
 
 ## Autonomy Support
+
 ```{r}
 # Autonomy Support metrics
 alter_var_aut <- alter_data %>%
@@ -469,6 +492,7 @@ alter_var_aut <- alter_data %>%
 ```
 
 ## Instrumental Support
+
 ```{r}
 # Instrumental Support metrics
 alter_var_int <- alter_data %>%
@@ -488,6 +512,7 @@ alter_var_int <- alter_data %>%
 ```
 
 ## Informational Support
+
 ```{r}
 # Informational Support metrics
 alter_var_inf <- alter_data %>%
@@ -509,6 +534,7 @@ alter_var_inf <- alter_data %>%
 ```
 
 ## Emotional Support
+
 ```{r}
 # Emotional Support metrics
 alter_var_emo <- alter_data %>%
@@ -530,6 +556,7 @@ alter_var_emo <- alter_data %>%
 ```
 
 ## Religious/Spiritual Support
+
 ```{r}
 # Religious/Spiritual Support metrics
 alter_var_rel <- alter_data %>%
@@ -549,6 +576,7 @@ alter_var_rel <- alter_data %>%
 ```
 
 ## Composite Support
+
 ```{r}
 # Composite Support metrics (using rowMeans as suggested)
 alter_var_comp <- alter_data %>%
@@ -591,6 +619,7 @@ alter_var_comp <- alter_data %>%
 ```
 
 ## Join Ego-Alter Variables
+
 ```{r warning = FALSE}
 # Now join all the data frames together
 alter_var <- alter_var_structure %>%
@@ -609,6 +638,7 @@ ea_data <- left_join(ego_data, alter_var, by = ".egoID")
 ```
 
 ## Network Density
+
 ```{r}
 data_density <- ego_density(ego_object)
 data_density$.egoID <- as.numeric(data_density$.egoID)
@@ -620,6 +650,7 @@ ea_data <- left_join(ea_data, data_density, by = ".egoID")
 # Descriptives
 
 ## Descriptives New Variables
+
 ```{r}
 des_new_data <- ea_data %>%
   select(# RQ1 Network Structure
@@ -652,7 +683,6 @@ des2_report <- des2_report %>%
 des2_report %>%
   gt::gt()
 ```
-
 
 ## Descriptives by Religious Identity
 
@@ -1214,5 +1244,3 @@ Anova(sm_rel_supp_model, type ="II")
 emmeans(sm_rel_supp_model, specs = "rel_identity", type = "response") %>%
   pairs(adjust = "tukey")
 ```
-
-:::

@@ -1,0 +1,62 @@
+---
+title: "Religious Identification and Social Networks"
+author: "Seungju Kim"
+institute: "University of Illinois"
+format:
+  beamer:
+    theme: Madrid
+    outertheme: miniframes  # This creates the bubble navigation
+    section-titles: true
+    aspectratio: 169
+editor: visual
+---
+
+# Background
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished presentation. To learn more about Quarto presentations see <https://quarto.org/docs/presentations/>.
+
+## Bullets
+
+When you click the **Render** button a document will be generated that includes:
+
+-   Content authored with markdown
+-   Output from executable code
+
+
+# Present Study 2
+## Code
+
+When you click the **Render** button a presentation will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+# Results 3
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished presentation. To learn more about Quarto presentations see <https://quarto.org/docs/presentations/>.
+
+## Bullets
+
+When you click the **Render** button a document will be generated that includes:
+
+-   Content authored with markdown
+-   Output from executable code
+
+
+### But when you think about it...
+
+
+What are the things that matter to us the most?
+
+
+# Implications 4
+## Code
+
+When you click the **Render** button a presentation will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
