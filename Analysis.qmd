@@ -15,6 +15,21 @@ editor_options:
 
 ## Changelog
 
+### 4.15.25
+
+**Updates**
+
+-   created the custom function `easy_tables()`
+-   created degree of outness variables
+-   added ANCOVA models for outness
+-   Decided we will not be running additional analyses for `importance` and `attendance` at this time.
+
+**To do**
+
+-   Examine missing data mechanism
+-   See how `-99` values are being handled by SPSS.
+
+
 ### 4.12.25
 
 **Updates**
@@ -359,12 +374,15 @@ data_text <- data_text %>%
 ### Create Egor Object
 
 ```{r warning = FALSE}
-ego_object <- onefile_to_egor(egos = data_text,
-                      ID.vars = list(ego = "egoID"),
-                      attr.start.col = "alt_rel_1", # Name of Variable with the first alter attribute
-                      attr.end.col = "alt_smv_conc_10", # Name of variable with last alter attribute
-                      max.alters = 10, # Number of maximum alters that were named by participants
-                      aa.first.var = "ap1_2") # Name of first alter-alter variable
+# ego_object <- onefile_to_egor(egos = data_text,
+#                       ID.vars = list(ego = "egoID"),
+#                       attr.start.col = "alt_rel_1", # Name of Variable with the first alter attribute
+#                       attr.end.col = "alt_smv_conc_10", # Name of variable with last alter attribute
+#                       max.alters = 10, # Number of maximum alters that were named by participants
+#                       aa.first.var = "ap1_2") # Name of first alter-alter variable
+
+# saveRDS(ego_object, here("egor_object", "egor_041525.rds"))
+ego_object <- readRDS(file = here("egor_object", "egor_041525.rds"))
 
 ego_object <- ego_object %>% 
   activate(aatie) %>% 
@@ -428,6 +446,27 @@ alter_var_contact <- alter_data %>%
     sm_cont = mean(alt_com_[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Contact
     ri_cont = mean(alt_com_[alt_ri_ == 1], na.rm = TRUE), # Religious Importance Contact
     ra_cont = mean(alt_com_[alt_ra_ != 0], na.rm = TRUE) # Religious Attendance Contact
+  )
+```
+
+## Degree of Outness
+
+```{r}
+# Contact metrics
+alter_var_outness <- alter_data %>%
+  group_by(.egoID) %>%
+  summarize(
+    gen_out = mean(alt_know_, na.rm = TRUE), # General Contact
+    fam_out = mean(alt_know_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Contact
+    rel_out = mean(alt_know_[rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                                 alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                                 alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                                 alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                                 alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0], 
+                    na.rm = TRUE), # Religious Contact
+    sm_out = mean(alt_know_[alt_si_.4 != 1], na.rm = TRUE), # Sexual Minority Contact
+    ri_out = mean(alt_know_[alt_ri_ == 1], na.rm = TRUE), # Religious Importance Contact
+    ra_out = mean(alt_know_[alt_ra_ != 0], na.rm = TRUE) # Religious Attendance Contact
   )
 ```
 
@@ -631,7 +670,9 @@ alter_var <- alter_var_structure %>%
   left_join(alter_var_inf, by = ".egoID") %>%
   left_join(alter_var_emo, by = ".egoID") %>%
   left_join(alter_var_rel, by = ".egoID") %>%
-  left_join(alter_var_comp, by = ".egoID")
+  left_join(alter_var_comp, by = ".egoID") %>%
+  left_join(alter_var_outness, by = ".egoID")
+  
 
 
 ea_data <- left_join(ego_data, alter_var, by = ".egoID")
@@ -787,12 +828,18 @@ tbl_summary(ea_data,
 ```
 
 # Analysis
+#### Custom Fuction
+```{r}
+source(here("functions", "easy_tables.R"))
+```
+
+This is a convenient function that helps us present our pairwise results with `Cohen's d`, and in a tabular format. 
 
 ## Generalized Linear Models
 
 ### Family Proportion
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_prop_glm <- glm(fam_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
@@ -800,29 +847,22 @@ fam_prop_glm <- glm(fam_prop ~ rel_identity,
 jtools::summ(fam_prop_glm, digits = 3)
 
 parameters::equivalence_test(fam_prop_glm)
-
-# emmeans(fam_prop_glm, specs = "rel_identity", type = "response") %>%
-#   pairs(adjust = "tukey")
 ```
 
 ### Religious Proportion
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_prop_glm <- glm(rel_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(rel_prop_glm, digits = 3)
 
-# parameters::equivalence_test(rel_prop_glm)
-
-emmeans(rel_prop_glm, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
 ```
 
 ### SM Proportion
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_prop_glm <- glm(sm_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
@@ -830,417 +870,393 @@ sm_prop_glm <- glm(sm_prop ~ rel_identity,
 jtools::summ(sm_prop_glm, digits = 3)
 
 parameters::equivalence_test(sm_prop_glm)
-
-# emmeans(fam_prop_glm, specs = "rel_identity", type = "response") %>%
-#   pairs(adjust = "tukey")
 ```
 
 ## ANCOVA Models
 
 ### Density
 
-```{r warning = FALSE}
-density_model <- lm(density ~ rel_identity,
+```{r warning = FALSE, results='asis'}
+density_model <- lm(density ~ rel_identity + ageyear,
                       data = ea_data)
 
-Anova(density_model, type ="II")
-emmeans(density_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(density_model, "rel_identity")
 ```
 
 ### Contact
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_cont_model <- lm(gen_cont ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_cont_model, type ="II")
-# emmeans(density_model, specs = "rel_identity", type = "response") %>%
-#   pairs(adjust = "tukey")
+easy_tables(gen_cont_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_cont_model <- lm(fam_cont ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_cont_model, type ="II")
-
-# emmeans(density_model, specs = "rel_identity", type = "response") %>%
-#   pairs(adjust = "tukey")
+easy_tables(fam_cont_model, "rel_identity")
 ```
 
 #### Religious
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_cont_model <- lm(rel_cont ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_cont_model, type ="II")
-
-emmeans(rel_cont_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_cont_model, "rel_identity")
 ```
 
 #### Sexual Minority
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_cont_model <- lm(sm_cont ~ rel_identity,
                       data = ea_data)
-
-Anova(sm_cont_model, type ="II")
-
-emmeans(sm_cont_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(sm_cont_model, "rel_identity")
 ```
+
+### Outness
+
+#### General
+
+```{r warning = FALSE, results='asis'}
+gen_out_model <- lm(gen_out ~ rel_identity,
+                      data = ea_data)
+
+easy_tables(gen_out_model, "rel_identity")
+```
+
+#### Family
+
+```{r warning = FALSE, results='asis'}
+fam_out_model <- lm(fam_out ~ rel_identity,
+                      data = ea_data)
+
+easy_tables(fam_out_model, "rel_identity")
+```
+
+#### Religious 
+
+```{r warning = FALSE, results='asis'}
+rel_out_model <- lm(rel_out ~ rel_identity,
+                      data = ea_data)
+
+easy_tables(rel_out_model, "rel_identity")
+```
+
+#### SM 
+
+```{r warning = FALSE, results='asis'}
+sm_out_model <- lm(sm_out ~ rel_identity,
+                      data = ea_data)
+
+easy_tables(sm_out_model, "rel_identity")
+```
+
 
 ### SO Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_idsupp_model, type ="II")
-
-emmeans(gen_idsupp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(gen_idsupp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_idsupp_model, type ="II")
+easy_tables(fam_idsupp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_idsupp_model, type ="II")
-
-emmeans(rel_idsupp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_idsupp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_idsupp_model, type ="II")
-
-emmeans(sm_idsupp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(sm_idsupp_model, "rel_identity")
 ```
 
 ### Composite Social Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_comp_supp_model, type ="II")
+easy_tables(gen_comp_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_comp_supp_model, type ="II")
-
-
+easy_tables(fam_comp_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_comp_supp_model, type ="II")
-
-emmeans(rel_comp_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_comp_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_comp_supp_model, type ="II")
+easy_tables(sm_comp_supp_model, "rel_identity")
 ```
 
 ### Esteem Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_est_supp_model, type ="II")
+easy_tables(gen_est_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_est_supp_model, type ="II")
+easy_tables(fam_est_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_est_supp_model, type ="II")
-
-emmeans(rel_est_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_est_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_est_supp_model, type ="II")
-
-emmeans(sm_est_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(sm_est_supp_model, "rel_identity")
 ```
 
 ### Autonomy Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
-
-Anova(gen_aut_supp_model, type ="II")
+easy_tables(gen_aut_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_aut_supp_model, type ="II")
+easy_tables(fam_aut_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_aut_supp_model, type ="II")
+easy_tables(rel_aut_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
                       data = ea_data)
-
-Anova(sm_aut_supp_model, type ="II")
+easy_tables(sm_aut_supp_model, "rel_identity")
 ```
 
 ### Instrumental Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_int_supp_model, type ="II")
-
-emmeans(gen_int_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(gen_int_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_int_supp_model, type ="II")
+easy_tables(fam_int_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_int_supp_model, type ="II")
-
-emmeans(rel_int_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_int_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_int_supp_model, type ="II")
+easy_tables(sm_int_supp_model, "rel_identity")
 ```
 
 ### Informational Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_inf_supp_model, type ="II")
+easy_tables(gen_inf_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_inf_supp_model, type ="II")
-
-emmeans(fam_inf_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(fam_inf_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_inf_supp_model, type ="II")
-
-emmeans(rel_inf_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_inf_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_inf_supp_model, type ="II")
+easy_tables(sm_inf_supp_model, "rel_identity")
 ```
 
 ### Emotional Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_emo_supp_model, type ="II")
+easy_tables(gen_emo_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_emo_supp_model, type ="II")
-
-emmeans(fam_emo_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(fam_emo_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_emo_supp_model, type ="II")
-
-emmeans(rel_emo_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(rel_emo_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_emo_supp_model, type ="II")
+easy_tables(sm_emo_supp_model, "rel_identity")
 ```
 
 ### Religious Support
 
 #### General
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(gen_rel_supp_model, type ="II")
-
-emmeans(gen_rel_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(gen_rel_supp_model, "rel_identity")
 ```
 
 #### Family
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(fam_rel_supp_model, type ="II")
+easy_tables(fam_rel_supp_model, "rel_identity")
 ```
 
 #### Religious Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(rel_rel_supp_model, type ="II")
+easy_tables(rel_rel_supp_model, "rel_identity")
 ```
 
 #### SM Contact
 
-```{r warning = FALSE}
+```{r warning = FALSE, results='asis'}
 sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
                       data = ea_data)
 
-Anova(sm_rel_supp_model, type ="II")
-
-emmeans(sm_rel_supp_model, specs = "rel_identity", type = "response") %>%
-  pairs(adjust = "tukey")
+easy_tables(sm_rel_supp_model, "rel_identity")
 ```

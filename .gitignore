@@ -1,8 +1,10 @@
 data/
 rel_identity/
+egor_object/
 
 import_data.R
 import_sav_data.R
+
 
 *.RData
 *.Rhistory
