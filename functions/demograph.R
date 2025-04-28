@@ -194,4 +194,5 @@ data <- data %>%
 # Check distributions of each variable
 table(data$sex_id1, useNA = "ifany")
 table(data$sex_id2, useNA = "ifany")
+
 table(data$plurisexual, useNA = "ifany")

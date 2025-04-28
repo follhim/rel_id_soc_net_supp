@@ -2,24 +2,31 @@
 title: "PRIVATE ANALYSES - DO NOT SHARE"
 author: "Seungju Kim"
 format:
-  gfm:
-    output-file: "README.md"
-    toc: true
-    toc-depth: 6
   html:
     embed-resources: true
     toc: true
     toc-depth: 6
     code-fold: true
     code-summary: "Show the code"
+    execute:
+      results: asis
 editor: visual
 editor_options: 
   chunk_output_type: console
-execute: 
-  warning: false
 ---
 
 ## Changelog
+
+### 4.28.25
+
+**Updates**
+
+-   Breakdown of sexual orientation coding added.
+
+**To do**
+
+-   Include additional control variables (or consider them)
+-   Examine missing data mechanism
 
 ### 4.17.25
 
@@ -166,6 +173,26 @@ data$tgd <- ifelse(data$gender == "tgd", 1, 0)
 ```
 
 ### Sexual Orientation
+#### Sexual Orientation Break Down
+```{r}
+data %>%
+  select(sex_id1, sex_id2) %>%
+  tbl_summary(
+    label = c(
+      sex_id1 ~ "Sexual Identity v.1",
+      sex_id2 ~ "Sexual Identity v.2"
+    )
+  )
+
+paired_format <- data %>%
+  slice(which(data$sex_id2 == "Multiple")) %>% # Respondent ID No.
+  select(si_1:si_8)
+
+paired_format %>%
+  gt::gt() %>%
+  gt::tab_header(title = gt::md("People classified as **Multiple**"))
+```
+#### Dichotomizing
 ```{r}
 data$plurisexual <- ifelse(data$plurisexual == "Plurisexual", 1, 0)
 table(data$plurisexual)
@@ -1019,7 +1046,7 @@ emmeans(sm_prop_glmc, specs = "rel_identity") %>%
 
 ### DENSITY
 #### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 density_model <- lm(density ~ rel_identity,
                       data = ea_data)
 
@@ -1035,7 +1062,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 density_modelc <- lm(density ~ rel_identity +
                       asian + black + latine + multi_re + ciswoman + tgd + plurisexual,
                       data = ea_data)
@@ -1047,7 +1074,7 @@ easy_tables(density_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_cont_model <- lm(gen_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1065,7 +1092,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_cont_modelc <- lm(gen_cont ~ rel_identity +
                         asian + black + latine + multi_re,
                       data = ea_data)
@@ -1077,7 +1104,7 @@ easy_tables(gen_cont_modelc, "rel_identity")
 #### Family
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_cont_model <- lm(fam_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1095,7 +1122,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_cont_modelc <- lm(fam_cont ~ rel_identity +
                         asian + black + latine + multi_re + ageyear,
                       data = ea_data)
@@ -1106,7 +1133,7 @@ easy_tables(fam_cont_modelc, "rel_identity")
 #### Religious
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_cont_model <- lm(rel_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1124,7 +1151,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_cont_modelc <- lm(rel_cont ~ rel_identity +
                         asian + black + latine + multi_re,
                       data = ea_data)
@@ -1135,7 +1162,7 @@ easy_tables(rel_cont_modelc, "rel_identity")
 #### Sexual Minority
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_cont_model <- lm(sm_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1153,7 +1180,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_cont_modelc <- lm(sm_cont ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1165,7 +1192,7 @@ easy_tables(sm_cont_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_out_model <- lm(gen_out ~ rel_identity,
                       data = ea_data)
 
@@ -1183,7 +1210,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_out_modelc <- lm(gen_out ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
                       data = ea_data)
@@ -1193,7 +1220,7 @@ easy_tables(gen_out_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_out_model <- lm(fam_out ~ rel_identity,
                       data = ea_data)
 
@@ -1211,7 +1238,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_out_modelc <- lm(fam_out ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
                       data = ea_data)
@@ -1222,7 +1249,7 @@ easy_tables(fam_out_modelc, "rel_identity")
 #### Religious 
 
 ##### Bivariate model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_out_model <- lm(rel_out ~ rel_identity,
                       data = ea_data)
 
@@ -1240,7 +1267,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_out_modelc <- lm(rel_out ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
                       data = ea_data)
@@ -1251,7 +1278,7 @@ easy_tables(rel_out_modelc, "rel_identity")
 #### SM 
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_out_model <- lm(sm_out ~ rel_identity,
                       data = ea_data)
 
@@ -1269,7 +1296,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_out_modelc <- lm(sm_out ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1282,7 +1309,7 @@ easy_tables(sm_out_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
 
@@ -1300,7 +1327,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_idsupp_modelc <- lm(gen_idsupp ~ rel_identity +
                        asian + black + latine + multi_re,
                       data = ea_data)
@@ -1310,7 +1337,7 @@ easy_tables(gen_idsupp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
                       data = ea_data)
 
@@ -1328,7 +1355,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_idsupp_modelc <- lm(fam_idsupp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1338,7 +1365,7 @@ easy_tables(fam_idsupp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
                       data = ea_data)
 
@@ -1356,7 +1383,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_idsupp_modelc <- lm(rel_idsupp ~ rel_identity +
                        asian + black + latine + multi_re,
                       data = ea_data)
@@ -1366,7 +1393,7 @@ easy_tables(rel_idsupp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
 
@@ -1384,7 +1411,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_idsupp_modelc <- lm(sm_idsupp ~ rel_identity +
                        asian + black + latine + multi_re,
                       data = ea_data)
@@ -1396,7 +1423,7 @@ easy_tables(sm_idsupp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1414,7 +1441,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_comp_supp_modelc <- lm(gen_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman + ageyear,
                       data = ea_data)
@@ -1424,7 +1451,7 @@ easy_tables(gen_comp_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1442,7 +1469,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_comp_supp_modelc <- lm(fam_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman,
                       data = ea_data)
@@ -1452,7 +1479,7 @@ easy_tables(fam_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1470,7 +1497,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_comp_supp_modelc <- lm(rel_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman,
                       data = ea_data)
@@ -1480,7 +1507,7 @@ easy_tables(rel_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1498,7 +1525,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1512,7 +1539,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1529,7 +1556,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_rel_supp_modelc <- lm(gen_rel_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ciswoman + tgd,
                       data = ea_data)
@@ -1540,7 +1567,7 @@ easy_tables(gen_rel_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1558,7 +1585,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_rel_supp_modelc <- lm(fam_rel_supp ~ rel_identity +
                        asian + black + latine + multi_re + ageyear,
                       data = ea_data)
@@ -1570,7 +1597,7 @@ easy_tables(fam_rel_supp_modelc, "rel_identity")
 #### Religious Contact
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1588,7 +1615,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_rel_supp_modelc <- lm(rel_rel_supp ~ rel_identity +
                        asian + black + latine + multi_re + ageyear,
                       data = ea_data)
@@ -1600,7 +1627,7 @@ easy_tables(rel_rel_supp_modelc, "rel_identity")
 #### SM Contact
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1618,7 +1645,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_rel_supp_modelc <- lm(sm_rel_supp ~ rel_identity +
                        asian + black + latine + multi_re,
                       data = ea_data)
@@ -1633,7 +1660,7 @@ easy_tables(sm_rel_supp_modelc, "rel_identity")
 #### General
 
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1651,7 +1678,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1662,7 +1689,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 #### Family
 
 #### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1680,7 +1707,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1690,7 +1717,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1708,7 +1735,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1718,7 +1745,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1735,7 +1762,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1747,7 +1774,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
 easy_tables(gen_aut_supp_model, "rel_identity")
@@ -1763,7 +1790,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1773,7 +1800,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1791,7 +1818,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1801,7 +1828,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1819,7 +1846,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1829,7 +1856,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivaraite Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
                       data = ea_data)
 easy_tables(sm_aut_supp_model, "rel_identity")
@@ -1845,7 +1872,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1857,7 +1884,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1874,7 +1901,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1884,7 +1911,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1902,7 +1929,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1912,7 +1939,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1930,7 +1957,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1940,7 +1967,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1957,7 +1984,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1969,7 +1996,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1987,7 +2014,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1997,7 +2024,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2015,7 +2042,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2025,7 +2052,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2043,7 +2070,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2053,7 +2080,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2071,7 +2098,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2083,7 +2110,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### General
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2101,7 +2128,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2111,7 +2138,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Family
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2128,7 +2155,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2138,7 +2165,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### Religious Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2156,7 +2183,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2166,7 +2193,7 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 
 #### SM Contact
 ##### Bivariate Model
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2184,7 +2211,7 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results='asis'}
+```{r warning = FALSE}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
