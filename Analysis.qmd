@@ -2,6 +2,9 @@
 title: "PRIVATE ANALYSES - DO NOT SHARE"
 author: "Seungju Kim"
 format:
+  gfm:
+    toc: true
+    toc-depth: 6
   html:
     embed-resources: true
     toc: true
@@ -428,9 +431,9 @@ data_text <- data_text %>%
 #                       attr.end.col = "alt_smv_conc_10", # Name of variable with last alter attribute
 #                       max.alters = 10, # Number of maximum alters that were named by participants
 #                       aa.first.var = "ap1_2") # Name of first alter-alter variable
-
-# saveRDS(ego_object, here("egor_object", "egor_041725.rds"))
-ego_object <- readRDS(file = here("egor_object", "egor_041725.rds"))
+# 
+# saveRDS(ego_object, here("egor_object", "egor_042225.rds"))
+ego_object <- readRDS(file = here("egor_object", "egor_042225.rds"))
 
 ego_object <- ego_object %>% 
   activate(aatie) %>% 
@@ -899,6 +902,13 @@ Anova(fam_prop_glm, type = "II", test = "LR")
 # parameters::equivalence_test(fam_prop_glm)
 ```
 
+```{r}
+# effect size
+emmeans(fam_prop_glm, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
+```
+
+
 #### Control Model
 ```{r}
 check_correlations(
@@ -916,6 +926,10 @@ fam_prop_glmc <- glm(fam_prop ~ rel_identity +
 
 jtools::summ(fam_prop_glmc, digits = 3)
 Anova(fam_prop_glmc, type = "II", test = "LR")
+
+# effect size
+emmeans(fam_prop_glmc, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
 ```
 
 ### Religious Proportion
@@ -928,20 +942,10 @@ rel_prop_glm <- glm(rel_prop ~ rel_identity,
 
 jtools::summ(rel_prop_glm, digits = 3)
 Anova(rel_prop_glm, type = "II", test = "LR")
-```
 
-```{r}
 # effect size
-rel_prop_glm_res <- emmeans(rel_prop_glm, specs = "rel_identity")
-tukey_rel_prop <- rel_prop_glm_res %>%
-  pairs(adjust = "tukey") %>%
-  as.data.frame()
-
-tukey_rel_eff <- eff_size(rel_prop_glm_res, sigma = sigma(rel_prop_glm), edf = df.residual(rel_prop_glm), method = "tukey") %>%
-  as.data.frame()
-
-tukey_rel_eff$pvalue <- tukey_rel_prop$p.value
-tukey_rel_eff
+emmeans(rel_prop_glm, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
 ```
 
 
@@ -962,19 +966,10 @@ rel_prop_glmc <- glm(rel_prop ~ rel_identity +
 
 jtools::summ(rel_prop_glmc, digits = 3)
 Anova(rel_prop_glmc, type = "II", test = "LR")
-```
 
-```{r warning = FALSE}
-rel_prop_glmc_res <- emmeans(rel_prop_glmc, specs = "rel_identity")
-tukey_rel_propc <- rel_prop_glmc_res %>%
-  pairs(adjust = "tukey") %>%
-  as.data.frame()
-
-tukey_rel_effc <- eff_size(rel_prop_glmc_res, sigma = sigma(rel_prop_glmc), edf = df.residual(rel_prop_glmc), method = "tukey") %>%
-  as.data.frame()
-
-tukey_rel_effc$pvalue <- tukey_rel_propc$p.value
-tukey_rel_effc
+# effect size
+emmeans(rel_prop_glmc, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
 ```
 
 
@@ -989,6 +984,10 @@ sm_prop_glm <- glm(sm_prop ~ rel_identity,
 jtools::summ(sm_prop_glm, digits = 3)
 
 parameters::equivalence_test(sm_prop_glm)
+
+# effect size
+emmeans(sm_prop_glm, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
 ```
 
 #### Control Model
@@ -1008,19 +1007,10 @@ sm_prop_glmc <- glm(sm_prop ~ rel_identity +
 
 jtools::summ(sm_prop_glmc, digits = 3)
 Anova(sm_prop_glmc, type = "II", test = "LR")
-```
 
-```{r warning = FALSE}
-# rel_prop_glmc_res <- emmeans(sm_prop_glmc, specs = "rel_identity")
-# tukey_sm_propc <- rel_prop_glmc_res %>%
-#   pairs(adjust = "tukey") %>%
-#   as.data.frame()
-# 
-# tukey_sm_effc <- eff_size(rel_prop_glmc_res, sigma = sigma(sm_prop_glmc), edf = df.residual(sm_prop_glmc), method = "tukey") %>%
-#   as.data.frame()
-# 
-# tukey_sm_effc$pvalue <- tukey_sm_propc$p.value
-# tukey_sm_effc
+# effect size
+emmeans(sm_prop_glmc, specs = "rel_identity") %>%
+  pairs(adjust = "tukey") 
 ```
 
 
