@@ -3,6 +3,7 @@ title: "PRIVATE ANALYSES - DO NOT SHARE"
 author: "Seungju Kim"
 format:
   gfm:
+    output-file: "README.md"
     toc: true
     toc-depth: 6
   html:
