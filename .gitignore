@@ -10,6 +10,7 @@ import_sav_data.R
 
 
 *.RData
+*.RdataTmp
 *.Rhistory
 .Rproj.user/
 .Rproj.user
