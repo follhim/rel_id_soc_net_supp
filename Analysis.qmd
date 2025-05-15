@@ -1,6 +1,5 @@
 ---
-title: "PRIVATE ANALYSES - DO NOT SHARE"
-author: "Seungju Kim"
+title: "Religious Identity"
 format:
   html:
     embed-resources: true
@@ -11,135 +10,62 @@ format:
     execute:
       results: asis
 editor: visual
+toc: true
 editor_options: 
   chunk_output_type: console
 ---
 
-## Changelog
-
-### 4.28.25
-
-**Updates**
-
--   Breakdown of sexual orientation coding added.
-
-**To do**
-
--   Include additional control variables (or consider them)
--   Examine missing data mechanism
-
-### 4.17.25
-
-**Updates**
-
--   created control models
--   created race variables (i.e., asian, black, latine, multiracial)
--   created gender variables (i.e., ciswoman, tgd)
--   created `plurisexual` variable
-
-**To do**
-
--   Include additional control variables (or consider them)
--   Examine missing data mechanism
-
-### 4.15.25
-
-**Updates**
-
--   created the custom function `easy_tables()`
--   created degree of outness variables
--   added ANCOVA models for outness
--   Decided we will not be running additional analyses for `importance` and `attendance` at this time.
-
-**To do**
-
--   Examine missing data mechanism
--   See how `-99` values are being handled by SPSS.
-
-
-### 4.12.25
-
-**Updates**
-
--   updated `Religious Identity Rules`, to include the review for NA responses. 
-
-### 4.05.25
-
-**Updates**
-
--   `density` has been fixed! `No` was coded as `2`, thus, all responses were treated as `Yes`. I recoded `2` into `0`, and saw realistic density values.
--   Created open text examination excel file for coding NA responses.
--   Created `des_report`, report with descriptive statistics (e.g., M, SD, missingness, range, skew).
--   Recoded Alter support variables, `I dont know` is now `NA`.
--   Reorganized how ego-alter variables are created for easier readibility.
--   Created `religious importance` and `religious attendance` variables.
-
-**To do**
-
--   Examine missing data mechanism
--   See how `-99` values are being handled by SPSS.
--   Decide if we we want to run addtional analyses for `religious importance` and `religious attendance` variables.
-
-### 3.31.25
-
-**Updates**
-
--   Simplified the religious identities (i.e., created a `Christian` and `Non-religious` group variable).
--   Modified scoring to incorporate both religious identity and non-religious identity when coding `rel_identity`.
-
-**To do**
-
--   Still need to look into network density. It is very high and may suggest issues with how it's being scored.
--   Examine the open text responses of religoius affiliation. I may be able to add a couple N's to the `rel_identity`.
--   Examine missing data mechanism.
-
-### 3.21.25
-
-**Updates**
-
--   Minor edits
--   Embeded resources TRUE for HTML
-
-### 3.19.25
-
-**Updates**
-
--   Added all analytic models
+:::callout-important
+Analyses are not final. This file is `NOT` to be shared with public.
+:::
 
 # Preparation
 
 ## Package
 
 ```{r warning = FALSE}
-pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car)
+pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car, sandwich)
 source(here("functions", "covariate.R"))
 ```
 
 ## Import Data
 
-```{r warning = FALSE, echo=FALSE}
+```{r warning = FALSE}
 # source(here("import_sav_data.R"))
 org_data <- read_sav(here("data", "SGM_Ego.sav"))
 data <- org_data
 ```
 
-# Descriptive Data
+## Standardize Variable Names
+```{r}
+names(data) <- tolower(names(data))
+```
+
+
+## Drop Sensitive Information
+```{r}
+data <- data %>%
+  select(-ipaddress, -responseid, -prol_id, -locationlatitude, -locationlongitude)
+```
+
+
+## Descriptive Data
 
 ```{r}
 pacman::p_load(psych, naniar)
 na_data <- data
 
-des_report <- describe(na_data) %>%
+des_report <- describe(na_data) |>
   round(digits = 2)
 miss_report <- miss_var_summary(na_data, order = F, add_cumsum = T)
 
 des_report$n_miss <- miss_report$n_miss
-des_report$pct_miss <- miss_report$pct_miss %>%
+des_report$pct_miss <- miss_report$pct_miss |>
   round(digits = 2)
 des_report$n_miss_cumsum <- miss_report$n_miss_cumsum
 
-des_report <- des_report %>%
-  select(n, n_miss, pct_miss, mean, sd, median, min, max, range, skew, kurtosis, n_miss_cumsum)
+des_report <- des_report |>
+  dplyr::select(n, n_miss, pct_miss, mean, sd, median, min, max, range, skew, kurtosis, n_miss_cumsum)
 
 DT::datatable(des_report)
 ```
@@ -148,9 +74,53 @@ DT::datatable(des_report)
 data[data == -99] <- NA
 ```
 
-# Create Ego Variables
+# Create Variables
+
+## Careless Responding
+```{r}
+pacman::p_load(careless, tidyverse)
+```
+
+### Longstring
+```{r}
+longstring <- longstring(data)
+describe(longstring)
+long_outlier <- ((sd(longstring) * 2) + mean(longstring))
+data$longstring <- ifelse(longstring > long_outlier, 1, 0)
+table(data$longstring)
+```
+
+### Psychometric Synonyms
+```{r}
+psy_syn <- data %>%
+  select(139:2071) %>% # 
+  select_if(is.numeric) %>%  # Replace NA with 0 (or another method)
+  psychsyn(critval = .60)
+describe(psy_syn)
+hist(psy_syn, main = "Histogram of psychometrical synonyms index")
+syn_out <- mean(psy_syn, na.rm = TRUE) - 3 * sd(psy_syn, na.rm = TRUE)  
+data$psy_syn <- ifelse(psy_syn < syn_out, 1, 0)
+table(data$psy_syn)
+```
+
+### Duration
+```{r}
+duration <- (data$duration__in_seconds_ / 60)
+data$duration <- ifelse(duration < 20, 1, 0)
+table(data$duration)
+```
+
+### Final Careless Variable
+```{r}
+data$careless <- rowSums(data[, c("duration", "psy_syn", "longstring")], na.rm = TRUE)
+table(data$careless)
+
+data$careless <- ifelse(data$careless > 0, 1, 0)
+table(data$careless)
+```
 
 ## Demographic Variables
+
 ```{r}
 source(here("functions", "demograph.r"))
 ```
@@ -158,25 +128,71 @@ source(here("functions", "demograph.r"))
 ### Race
 
 ```{r}
-table(data$race3)
+data |>
+  select(race3) |>
+  tbl_summary(
+    label = (race3 ~ "Racial Identity")
+  )
+```
+
+#### Create Dummy Variables
+
+```{r}
 data$asian <- ifelse(data$race2 == "Asian", 1, 0)
 data$black <- ifelse(data$race2 == "Black", 1, 0)
 data$latine <- ifelse(data$race2 == "Latine", 1, 0)
 data$multi_re <- ifelse(data$race2 == "Multiracial/ethnic", 1, 0)
 ```
 
-### Gender
 ```{r}
-table(data$gender)
+re_mult_dat <- data %>%
+  select(rei_1:rei_11)
+
+re_mult_dat <- re_mult_dat %>%
+  rename(
+    "White" = "rei_1",
+  "Black" = "rei_2",
+  "Asian" = "rei_3",
+  "Pacific Islander" = "rei_4",
+  "Native American" = "rei_5",
+  "Native Hawaiian" = "rei_6",
+  "MENA" = "rei_7",
+  "Latine" = "rei_8",
+  "Multiracial" = "rei_9",
+  "Another" = "rei_10",
+  "Refused" = "rei_11")
+
+re_multiple <- data.frame(Variable = character(), 
+                    Not_Latine = numeric(), 
+                    Is_Latine = numeric(),
+                    stringsAsFactors = FALSE)
+
+source(here("functions", "rac_comb.R"))
+race_combination <- race_combination %>%
+  select(combination, frequency)
+```
+
+
+### Gender
+
+```{r}
+data |>
+  select(gender) |>
+  tbl_summary()
+```
+
+#### Create Dummy Variable
+
+```{r}
 data$ciswoman <- ifelse(data$gender == "ciswoman", 1, 0)
 data$tgd <- ifelse(data$gender == "tgd", 1, 0)
 ```
 
 ### Sexual Orientation
-#### Sexual Orientation Break Down
+
 ```{r}
-data %>%
-  select(sex_id1, sex_id2) %>%
+data |>
+  select(sex_id1, sex_id2) |>
   tbl_summary(
     label = c(
       sex_id1 ~ "Sexual Identity v.1",
@@ -184,18 +200,68 @@ data %>%
     )
   )
 
-paired_format <- data %>%
-  slice(which(data$sex_id2 == "Multiple")) %>% # Respondent ID No.
-  select(si_1:si_8)
+si_multiple <- data |>
+  slice(which(data$sex_id2 == "Multiple")) |> # Respondent ID No.
+  select(si_1:si_10)
 
-paired_format %>%
-  gt::gt() %>%
-  gt::tab_header(title = gt::md("People classified as **Multiple**"))
+si_multiple <- si_multiple %>% rename(
+  "Gay" = "si_1",
+      "Lesbian" = "si_2",
+      "Bisexual" = "si_3",
+      "Pansexual" = "si_4",
+      "Heterosexual/straight" = "si_5",
+      "Queer" = "si_6",
+      "Asexual" = "si_7",
+      "Demisexual" = "si_8",
+      "Questioning/unsure" = "si_9",
+      "Another sexual identity" = "si_10",
+)
+
+si_multiple <- as.data.frame(si_multiple)
+
+source(here("functions", "sec_combination.R"))
 ```
-#### Dichotomizing
+
+#### Create Dummy Variable
+
 ```{r}
 data$plurisexual <- ifelse(data$plurisexual == "Plurisexual", 1, 0)
 table(data$plurisexual)
+```
+
+### Screen Race and Sexual Orientation
+```{r}
+library(openxlsx)
+wb <- createWorkbook()
+
+# Race
+addWorksheet(wb, "Race")
+writeData(wb, "Race", race_combination)
+
+# Sexual Orientation
+addWorksheet(wb, "Sexual Identity")
+writeData(wb, "Sexual Identity", si_multiple)
+
+# Sexual Orientation Combination
+addWorksheet(wb, "Sexual Identity Combination")
+writeData(wb, "Sexual Identity Combination", sex_comb)
+
+
+current_date <- format(Sys.Date(), "%m%d%y")
+filename <- paste0("re_si_screen_", current_date, ".xlsx")
+saveWorkbook(wb, here("screen", filename), overwrite = TRUE)
+```
+
+
+### Recode Age
+```{r}
+hist(data$ageyear)
+describe(data$ageyear)
+data$ageyear <- data$ageyear + 17
+table(data$ageyear)
+
+data <- data %>%
+  filter(ageyear < 31)
 ```
 
 
@@ -233,7 +299,7 @@ table(data$plurisexual)
 ### Creates Initial Categories
 
 ```{r warning = FALSE}
-data <- data %>%
+data <- data |>
   mutate(
     # Create consolidated Christian variable first
     christian_past = ifelse(
@@ -338,7 +404,7 @@ data <- data %>%
   )
 
 # Unite all religious identity variables
-data <- data %>%
+data <- data |>
   unite("rel_identity1", starts_with("rel_identity_"), na.rm = FALSE, remove = FALSE, sep = "; ")
 
 # Clean up the united variable
@@ -359,7 +425,7 @@ table(data$rel_identity1)
 
 ```{r warning = FALSE}
 # Create simplified religious identity categories
-data <- data %>%
+data <- data |>
   mutate(rel_identity2 = case_when(
     # Single responses - keep as is
     rel_identity1 %in% c("Current", "Former", "Never", NA) ~ rel_identity1,
@@ -401,22 +467,59 @@ data$former <- ifelse(data$rel_identity == "Former", 1, 0)
 data$never <- ifelse(data$rel_identity == "Never", 1, 0)
 ```
 
-# EgoR Object
+## Demographic Table
+```{r}
+dem_data <- data %>%
+  select(rel_identity, ageyear, edcn, pi, race3, sex_id2, gi, hsi)
 
-## Add EgoID
+dem_data <- dem_data %>%
+  # Convert the haven_labelled columns to factors
+  mutate(across(c(edcn, pi, gi, hsi), haven::as_factor)) %>%
+  # Handle missing values in rel_identity by converting NA to a factor level
+  mutate(rel_identity = forcats::fct_na_value_to_level(rel_identity, "Missing"))
 
-```{r warning = FALSE}
-data <- data %>%
-  mutate(egoID = 1:n()) %>%
-  select(egoID, everything())
+
+# Create the summary table
+dem_table <- gtsummary::tbl_summary(
+  dem_data,
+  by = rel_identity,
+  include = c(ageyear, sex_id2, gi, race3, hsi, edcn, pi),
+  statistic = list(
+    ageyear ~ "{mean} ({sd})"),
+  missing = "no",
+  digits = everything() ~ 2,
+  label = list(
+    ageyear ~ "Age", 
+    sex_id2 ~ "Sexual Identity", 
+    gi ~ "Gender Identity", 
+    race3 ~ "Racial/Ethnic Identity",
+    hsi ~ "Income",
+    edcn ~ "Education", 
+    pi ~ "Political Identity"
+  )
+)
+
+dem_table
+
+dem_table |> 
+  as_gt() |> 
+  gt::gtsave(filename = here("tables", "demo_table.docx"))
 ```
 
 ## Create Network Data
 
+### Add EgoID
+
+```{r warning = FALSE}
+data <- data |>
+  mutate(egoID = 1:n()) |>
+  select(egoID, everything())
+```
+
 ### Remove text variables
 
 ```{r}
-data_text <- data %>% 
+data_text <- data |> 
   select(-contains("TEXT"))
 ```
 
@@ -428,29 +531,29 @@ data_text <- rename(data_text,
                     alt_ra_3 = alr_ra_3)
 
 # Alter-Alter Ties
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(ap1_2:ap9_10, ~ifelse(. == 2, 0, .))) # No
 
 # Religious Importance
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(alt_ri_1:alt_ri_10, ~ifelse(. == 2, NA, .))) # I don't know 
 
 # Religious Attendance
 
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(alt_ra_1:alt_ra_10, ~ifelse(. == 8, NA, .))) # I prefer to not answer
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(alt_ra_1:alt_ra_10, ~ifelse(. == 7, NA, .))) # I don't know 
 
 # Support from Alter
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(contains("alt_idsupp"), ~ifelse(. == 7, NA, .)))
 
-data_text <- data_text %>%
+data_text <- data_text |>
   mutate(across(alt_supp_1_1:alt_supp_10_6, ~ifelse(. == 7, NA, .))) # Does not apply
 ```
 
-### Create Egor Object
+## Create Egor Object
 
 ```{r warning = FALSE}
 # ego_object <- onefile_to_egor(egos = data_text,
@@ -460,11 +563,11 @@ data_text <- data_text %>%
 #                       max.alters = 10, # Number of maximum alters that were named by participants
 #                       aa.first.var = "ap1_2") # Name of first alter-alter variable
 # 
-# saveRDS(ego_object, here("egor_object", "egor_042225.rds"))
-ego_object <- readRDS(file = here("egor_object", "egor_042225.rds"))
+# saveRDS(ego_object, here("egor_object", "egor_050825.rds"))
+ego_object <- readRDS(file = here("egor_object", "egor_050825.rds"))
 
-ego_object <- ego_object %>% 
-  activate(aatie) %>% 
+ego_object <- ego_object |> 
+  activate(aatie) |> 
   filter(weight != "")
 ```
 
@@ -478,19 +581,19 @@ ego_data$.egoID <- as.numeric(ego_data$.egoID)
 ### Alter Data
 
 ```{r warning = FALSE}
-alter_data <- ego_object$alter %>%
+alter_data <- ego_object$alter |>
   as.data.frame()
 alter_data <- type.convert(alter_data, as.is = FALSE)
 ```
 
-# Create Ego-Alter Variables
+## Create Ego-Alter Variables
 
-## Network Structures
+### Network Structures
 
 ```{r}
 # First, calculate basic network structure metrics
-alter_var_structure <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_structure <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     total_alters = n(), # Total number of alters in the network
     mean_age = mean(alt_age_, na.rm = TRUE), # Average age of all alters
@@ -507,12 +610,12 @@ alter_var_structure <- alter_data %>%
 
 ```
 
-## Contact Frequency
+### Contact Frequency
 
 ```{r}
 # Contact metrics
-alter_var_contact <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_contact <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_cont = mean(alt_com_, na.rm = TRUE), # General Contact
     fam_cont = mean(alt_com_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Contact
@@ -528,12 +631,12 @@ alter_var_contact <- alter_data %>%
   )
 ```
 
-## Degree of Outness
+### Degree of Outness
 
 ```{r}
 # Contact metrics
-alter_var_outness <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_outness <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_out = mean(alt_know_, na.rm = TRUE), # General Contact
     fam_out = mean(alt_know_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Contact
@@ -549,12 +652,12 @@ alter_var_outness <- alter_data %>%
   )
 ```
 
-## SO-Specific Support
+### SO-Specific Support
 
 ```{r}
 # SO-Specific Support metrics
-alter_var_idsupp <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_idsupp <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_idsupp = mean(alt_idsupp_, na.rm = TRUE), # General SO-Specific Support
     fam_idsupp = mean(alt_idsupp_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family SO-Specific Support
@@ -569,12 +672,12 @@ alter_var_idsupp <- alter_data %>%
   )
 ```
 
-## Esteem Support
+### Esteem Support
 
 ```{r}
 # Esteem Support metrics
-alter_var_est <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_est <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_est_supp = mean(alt_supp_, na.rm = TRUE), # General Esteem Support
     fam_est_supp = mean(alt_supp_[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Esteem Support
@@ -589,12 +692,12 @@ alter_var_est <- alter_data %>%
   )
 ```
 
-## Autonomy Support
+### Autonomy Support
 
 ```{r}
 # Autonomy Support metrics
-alter_var_aut <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_aut <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_aut_supp = mean(alt_supp_.1, na.rm = TRUE), # General Autonomy Support
     fam_aut_supp = mean(alt_supp_.1[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Autonomy Support
@@ -609,12 +712,12 @@ alter_var_aut <- alter_data %>%
   )
 ```
 
-## Instrumental Support
+### Instrumental Support
 
 ```{r}
 # Instrumental Support metrics
-alter_var_int <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_int <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_int_supp = mean(alt_supp_.2, na.rm = TRUE), # General Instrumental Support
     fam_int_supp = mean(alt_supp_.2[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Instrumental Support
@@ -629,12 +732,12 @@ alter_var_int <- alter_data %>%
   )
 ```
 
-## Informational Support
+### Informational Support
 
 ```{r}
 # Informational Support metrics
-alter_var_inf <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_inf <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_inf_supp = mean(alt_supp_.3, na.rm = TRUE), # General Informational Support
     fam_inf_supp = mean(alt_supp_.3[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], na.rm = TRUE), # Family Informational Support
@@ -651,12 +754,12 @@ alter_var_inf <- alter_data %>%
   )
 ```
 
-## Emotional Support
+### Emotional Support
 
 ```{r}
 # Emotional Support metrics
-alter_var_emo <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_emo <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_emo_supp = mean(alt_supp_.4, na.rm = TRUE), # General Emotional Support
     fam_emo_supp = mean(alt_supp_.4[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], 
@@ -673,12 +776,12 @@ alter_var_emo <- alter_data %>%
   )
 ```
 
-## Religious/Spiritual Support
+### Religious/Spiritual Support
 
 ```{r}
 # Religious/Spiritual Support metrics
-alter_var_rel <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_rel <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     gen_rel_supp = mean(alt_supp_.5, na.rm = TRUE), # General RS Support
     fam_rel_supp = mean(alt_supp_.5[alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14)], 
@@ -693,12 +796,12 @@ alter_var_rel <- alter_data %>%
   )
 ```
 
-## Composite Support
+### Composite Support
 
 ```{r}
 # Composite Support metrics (using rowMeans as suggested)
-alter_var_comp <- alter_data %>%
-  group_by(.egoID) %>%
+alter_var_comp <- alter_data |>
+  group_by(.egoID) |>
   summarize(
     # General composite support - row means of all 6 support types for each alter
     gen_comp_supp = mean(rowMeans(cbind(
@@ -740,16 +843,16 @@ alter_var_comp <- alter_data %>%
 
 ```{r warning = FALSE}
 # Now join all the data frames together
-alter_var <- alter_var_structure %>%
-  left_join(alter_var_contact, by = ".egoID") %>%
-  left_join(alter_var_idsupp, by = ".egoID") %>%
-  left_join(alter_var_est, by = ".egoID") %>%
-  left_join(alter_var_aut, by = ".egoID") %>%
-  left_join(alter_var_int, by = ".egoID") %>%
-  left_join(alter_var_inf, by = ".egoID") %>%
-  left_join(alter_var_emo, by = ".egoID") %>%
-  left_join(alter_var_rel, by = ".egoID") %>%
-  left_join(alter_var_comp, by = ".egoID") %>%
+alter_var <- alter_var_structure |>
+  left_join(alter_var_contact, by = ".egoID") |>
+  left_join(alter_var_idsupp, by = ".egoID") |>
+  left_join(alter_var_est, by = ".egoID") |>
+  left_join(alter_var_aut, by = ".egoID") |>
+  left_join(alter_var_int, by = ".egoID") |>
+  left_join(alter_var_inf, by = ".egoID") |>
+  left_join(alter_var_emo, by = ".egoID") |>
+  left_join(alter_var_rel, by = ".egoID") |>
+  left_join(alter_var_comp, by = ".egoID") |>
   left_join(alter_var_outness, by = ".egoID")
   
 
@@ -757,7 +860,7 @@ alter_var <- alter_var_structure %>%
 ea_data <- left_join(ego_data, alter_var, by = ".egoID")
 ```
 
-## Network Density
+### Network Density
 
 ```{r}
 data_density <- ego_density(ego_object)
@@ -772,11 +875,12 @@ ea_data <- left_join(ea_data, data_density, by = ".egoID")
 ## Descriptives New Variables
 
 ```{r}
-des_new_data <- ea_data %>%
+des_new_data <- ea_data |>
   select(# RQ1 Network Structure
               mean_age, fam_prop, rel_prop, sm_prop, ra_prop, ri_prop,
               density, 
               gen_cont, fam_cont, rel_cont, sm_cont, ra_cont, ri_cont,
+              gen_out, fam_out, rel_out, sm_out,
               # RQ2 Social Support
               gen_idsupp, fam_idsupp, rel_idsupp, sm_idsupp, ra_idsupp, ri_idsupp,
               gen_est_supp, fam_est_supp, rel_est_supp, sm_est_supp, ra_est_supp, ri_est_supp,
@@ -787,7 +891,7 @@ des_new_data <- ea_data %>%
               gen_rel_supp, fam_rel_supp, rel_rel_supp, sm_rel_supp, ra_rel_supp, ri_rel_supp,
               gen_comp_supp, fam_comp_supp, rel_comp_supp, sm_comp_supp, ra_comp_supp, ri_comp_supp)
 
-des2_report <- describe(des_new_data) %>%
+des2_report <- psych::describe(des_new_data) |>
   round(digits = 2)
 miss_report <- miss_var_summary(des_new_data, order = F, add_cumsum = T)
 
@@ -796,11 +900,11 @@ des2_report$pct_miss <- miss_report$pct_miss
 des2_report$n_miss_cumsum <- miss_report$n_miss_cumsum
 des2_report$var <- miss_report$variable
 
-des2_report <- des2_report %>%
+des2_report <- des2_report |>
   select(var, n, n_miss, pct_miss, mean, sd, median, min, max, range, skew, kurtosis, n_miss_cumsum)
 
 
-des2_report %>%
+des2_report |>
   gt::gt()
 ```
 
@@ -813,6 +917,7 @@ tbl_summary(ea_data,
              mean_age, fam_prop, rel_prop, sm_prop, ra_prop, ri_prop,
               density, 
               gen_cont, fam_cont, rel_cont, sm_cont, ra_cont, ri_cont,
+             gen_out, fam_out, rel_out, sm_out,
               # RQ2 Social Support
               gen_idsupp, fam_idsupp, rel_idsupp, sm_idsupp, ra_idsupp, ri_idsupp,
               gen_est_supp, fam_est_supp, rel_est_supp, sm_est_supp, ra_est_supp, ri_est_supp,
@@ -846,6 +951,10 @@ tbl_summary(ea_data,
               sm_cont ~ "SM Contact Frequency", 
               ra_cont ~ "Religious Attendance Contact Frequency",
               ri_cont ~ "Religious Importance Contact Frequency",
+              gen_out ~ "General Outness", 
+              fam_out ~ "Outness with Family", 
+              rel_out ~ "Outness with Religious Alters",
+              sm_out ~ "Outness with SM",
               
               # RQ2 Social Support
               gen_idsupp ~ "General SO-Support", 
@@ -906,18 +1015,43 @@ tbl_summary(ea_data,
             ))
 ```
 
-# Analysis
-#### Custom Fuction
+## Recode Variables
 ```{r}
-source(here("functions", "easy_tables.R"))
+ea_data$pi_var <- as.numeric(ea_data$pi)
 ```
 
-This is a convenient function that helps us present our pairwise results with `Cohen's d`, and in a tabular format. 
+## Correlation Table
+```{r}
+ea_data %>%
+  select(ageyear, asian, black, latine, multi_re, plurisexual, ciswoman, tgd, edcn, hsi, pi_var,
+         fam_prop, rel_prop, sm_prop, 
+         density, gen_cont, gen_out,
+         gen_comp_supp, gen_idsupp, gen_rel_supp) %>%
+  apaTables::apa.cor.table(filename = here("tables", "cor_table.doc"),
+                           show.conf.interval = F,
+                           show.pvalue = F)
+```
+
+# Analysis
+
+## Custom Fuctions
+```{r}
+source(here("functions", "covariate.R"))
+source(here("functions", "easy_tables.R"))
+
+ea_data$num_care <- as.numeric(ea_data$careless)
+```
+
+
+
+This is a convenient function that helps us present our pairwise results with `Cohen's d`, and in a tabular format.
 
 ## Generalized Linear Models
 
 ### Family Proportion
+
 #### Bivariate
+
 ```{r warning = FALSE}
 fam_prop_glm <- glm(fam_prop ~ rel_identity,
                     data = ea_data,
@@ -925,85 +1059,103 @@ fam_prop_glm <- glm(fam_prop ~ rel_identity,
 
 jtools::summ(fam_prop_glm, digits = 3)
 
-Anova(fam_prop_glm, type = "II", test = "LR")
+Anova(fam_prop_glm, type = "III", test = "LR")
 
 # parameters::equivalence_test(fam_prop_glm)
 ```
 
 ```{r}
 # effect size
-emmeans(fam_prop_glm, specs = "rel_identity") %>%
+emmeans(fam_prop_glm, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
 
-
 #### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_prop"),
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd")
-)
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi_var")
+) %>%
+  print(n = 50)
 ```
 
 ```{r warning = FALSE}
 fam_prop_glmc <- glm(fam_prop ~ rel_identity +
-                    ageyear + asian + black + latine + multi_re + ciswoman + tgd, # control
+                    ageyear + asian + black + latine + multi_re + ciswoman + tgd + pi_var + edcn + hsi, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(fam_prop_glmc, digits = 3)
-Anova(fam_prop_glmc, type = "II", test = "LR")
+Anova(fam_prop_glmc, type = "III", test = "LR")
 
 # effect size
-emmeans(fam_prop_glmc, specs = "rel_identity") %>%
-  pairs(adjust = "tukey") 
+emmeans(fam_prop_glmc, specs = "rel_identity") |>
+  pairs(adjust = "tukey")
+```
+
+#### Careless
+```{r}
+ea_data$careless <- as.factor(ea_data$careless)
+fam_prop_glm_careless <- glm(fam_prop ~ rel_identity * careless +
+                    ageyear + asian + black + latine + multi_re + ciswoman + tgd, # control
+                    data = ea_data,
+                    family = binomial(link = "logit"))
+
+fam_prop_glm_careless %>%
+  jtools::summ()
+
+library(interactions)
+
+cat_plot(fam_prop_glm_careless, pred = rel_identity, modx = careless)
 ```
 
 ### Religious Proportion
 
 #### Bivariate Model
+
 ```{r warning = FALSE}
 rel_prop_glm <- glm(rel_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(rel_prop_glm, digits = 3)
-Anova(rel_prop_glm, type = "II", test = "LR")
+Anova(rel_prop_glm, type = "III", test = "LR")
 
 # effect size
-emmeans(rel_prop_glm, specs = "rel_identity") %>%
+emmeans(rel_prop_glm, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
 
-
 #### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_prop"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
 ```{r warning = FALSE}
 rel_prop_glmc <- glm(rel_prop ~ rel_identity + 
-                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual, # control
+                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual + pi_var + edcn + hsi, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(rel_prop_glmc, digits = 3)
-Anova(rel_prop_glmc, type = "II", test = "LR")
+Anova(rel_prop_glmc, type = "III", test = "LR")
 
 # effect size
-emmeans(rel_prop_glmc, specs = "rel_identity") %>%
+emmeans(rel_prop_glmc, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
-
 
 ### SM Proportion
 
 #### Bivariate Model
+
 ```{r warning = FALSE}
 sm_prop_glm <- glm(sm_prop ~ rel_identity,
                     data = ea_data,
@@ -1011,61 +1163,71 @@ sm_prop_glm <- glm(sm_prop ~ rel_identity,
 
 jtools::summ(sm_prop_glm, digits = 3)
 
-parameters::equivalence_test(sm_prop_glm)
+Anova(sm_prop_glm, type = "III", test = "LR")
+
+# parameters::equivalence_test(sm_prop_glm)
 
 # effect size
-emmeans(sm_prop_glm, specs = "rel_identity") %>%
+emmeans(sm_prop_glm, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
 
 #### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_prop"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
 ```{r warning = FALSE}
 sm_prop_glmc <- glm(sm_prop ~ rel_identity + 
-                      asian + black + latine + multi_re + ciswoman + tgd, # control
+                      asian + black + latine + multi_re + ciswoman + tgd + pi_var + hsi + edcn, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(sm_prop_glmc, digits = 3)
-Anova(sm_prop_glmc, type = "II", test = "LR")
+Anova(sm_prop_glmc, type = "III", test = "LR")
 
 # effect size
-emmeans(sm_prop_glmc, specs = "rel_identity") %>%
+emmeans(sm_prop_glmc, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
-
 
 ## ANCOVA Models
 
 ### DENSITY
+
 #### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 density_model <- lm(density ~ rel_identity,
                       data = ea_data)
+
+jtools::summ(density_model)
 
 easy_tables(density_model, "rel_identity")
 ```
 
 #### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "density"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 density_modelc <- lm(density ~ rel_identity +
-                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual,
+                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
                       data = ea_data)
+
+emmeans(density_modelc, specs = "rel_identity") %>%
+  pairs(adjust = "tukey")
 
 easy_tables(density_modelc, "rel_identity")
 ```
@@ -1073,38 +1235,56 @@ easy_tables(density_modelc, "rel_identity")
 ### CONTACT
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_cont_model <- lm(gen_cont ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(gen_cont_model, type = "III")
 
 easy_tables(gen_cont_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 gen_cont_modelc <- lm(gen_cont ~ rel_identity +
-                        asian + black + latine + multi_re,
+                        asian + black + latine + multi_re + + pi_var + hsi + edcn,
                       data = ea_data)
 
 easy_tables(gen_cont_modelc, "rel_identity")
+```
+
+##### Careless
+```{r}
+gen_cont_care <- lm(gen_cont ~ rel_identity * careless +
+                        asian + black + latine + multi_re,
+                      data = ea_data)
+
+easy_tables(gen_cont_care, "rel_identity")
+
+cat_plot(gen_cont_care, 
+         pred = rel_identity, 
+         modx = careless,
+         modx.labels = c("Diligent", "Careless"))
 ```
 
 
 #### Family
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_cont_model <- lm(fam_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1112,17 +1292,16 @@ easy_tables(fam_cont_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 fam_cont_modelc <- lm(fam_cont ~ rel_identity +
                         asian + black + latine + multi_re + ageyear,
                       data = ea_data)
@@ -1133,7 +1312,8 @@ easy_tables(fam_cont_modelc, "rel_identity")
 #### Religious
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_cont_model <- lm(rel_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1141,17 +1321,16 @@ easy_tables(rel_cont_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 rel_cont_modelc <- lm(rel_cont ~ rel_identity +
                         asian + black + latine + multi_re,
                       data = ea_data)
@@ -1162,7 +1341,8 @@ easy_tables(rel_cont_modelc, "rel_identity")
 #### Sexual Minority
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_cont_model <- lm(sm_cont ~ rel_identity,
                       data = ea_data)
 
@@ -1170,17 +1350,16 @@ easy_tables(sm_cont_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_cont_modelc <- lm(sm_cont ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1191,36 +1370,41 @@ easy_tables(sm_cont_modelc, "rel_identity")
 ### OUTNESS
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_out_model <- lm(gen_out ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(gen_out_model, type = "III")
 
 easy_tables(gen_out_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 gen_out_modelc <- lm(gen_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
+                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
                       data = ea_data)
 
 easy_tables(gen_out_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_out_model <- lm(fam_out ~ rel_identity,
                       data = ea_data)
 
@@ -1228,75 +1412,84 @@ easy_tables(fam_out_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 fam_out_modelc <- lm(fam_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
+                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + hsi + pi_var + edcn,
                       data = ea_data)
 
 easy_tables(fam_out_modelc, "rel_identity")
 ```
 
-#### Religious 
+#### Religious
 
 ##### Bivariate model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_out_model <- lm(rel_out ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(rel_out_model, type = "III")
+# emmeans(rel_out_model, specs = "rel_identity") %>%
+#   pairs(adjust = "tukey")
 
 easy_tables(rel_out_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 rel_out_modelc <- lm(rel_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman,
+                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + edcn + hsi + pi_var,
                       data = ea_data)
+
+# car::Anova(rel_out_modelc, type = "III")
+# emmeans(rel_out_modelc, specs = "rel_identity") %>%
+#   pairs(adjust = "tukey")
 
 easy_tables(rel_out_modelc, "rel_identity")
 ```
 
-#### SM 
+#### SM
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_out_model <- lm(sm_out ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(sm_out_model, type = "III")
 
 easy_tables(sm_out_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_out_modelc <- lm(sm_out ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1304,58 +1497,66 @@ sm_out_modelc <- lm(sm_out ~ rel_identity +
 easy_tables(sm_out_modelc, "rel_identity")
 ```
 
-
 ### SO SUPPORT
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
+
+# emmeans(gen_idsupp_model, specs = "rel_identity") %>%
+#    pairs(adjust = "tukey")
 
 easy_tables(gen_idsupp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 gen_idsupp_modelc <- lm(gen_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re,
+                       asian + black + latine + multi_re + hsi + pi_var + edcn,
                       data = ea_data)
+
+# car::Anova(gen_idsupp_modelc, type = "III")
 
 easy_tables(gen_idsupp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(fam_idsupp_model, type = "III")
 
 easy_tables(fam_idsupp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 fam_idsupp_modelc <- lm(fam_idsupp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual,
                       data = ea_data)
@@ -1364,57 +1565,69 @@ easy_tables(fam_idsupp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(rel_idsupp_model, type = "III")
 
 easy_tables(rel_idsupp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 rel_idsupp_modelc <- lm(rel_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re,
+                       asian + black + latine + multi_re + hsi + pi_var + edcn,
                       data = ea_data)
 
 easy_tables(rel_idsupp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
+
+# parameters::equivalence_test(sm_idsupp_model)
+# emmeans(sm_idsupp_model, specs = "rel_identity") %>%
+#   pairs(adjust = "tukey")
 
 easy_tables(sm_idsupp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_idsupp_modelc <- lm(sm_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re,
+                       asian + black + latine + multi_re + hsi + pi_var + edcn,
                       data = ea_data)
+
+# car::Anova(sm_idsupp_modelc, type = "III")
+# emmeans(sm_idsupp_modelc, specs = "rel_identity") %>%
+#    pairs(adjust = "tukey")
 
 easy_tables(sm_idsupp_modelc, "rel_identity")
 ```
@@ -1422,54 +1635,62 @@ easy_tables(sm_idsupp_modelc, "rel_identity")
 ### GEN SUPPORT
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
-                      data = ea_data)
+                      data = ea_data) 
+
+# car::Anova(gen_comp_supp_model, type = "III")
 
 easy_tables(gen_comp_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 gen_comp_supp_modelc <- lm(gen_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman + ageyear,
                       data = ea_data)
+
+gen_comp_supp_modelc %>%
+  coeftest(vcov = sandwich)
 
 easy_tables(gen_comp_supp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
                       data = ea_data)
+# car::Anova(fam_comp_supp_model, type = "III")
 
 easy_tables(fam_comp_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 fam_comp_supp_modelc <- lm(fam_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman,
                       data = ea_data)
@@ -1478,54 +1699,62 @@ easy_tables(fam_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
-
-```{r warning = FALSE}
+##### Bivariate Model
+```{r warning = FALSE, results = "asis"}
 rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(rel_comp_supp_model, type = "III")
 
 easy_tables(rel_comp_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 rel_comp_supp_modelc <- lm(rel_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + tgd + ciswoman,
                       data = ea_data)
+
+# car::Anova(rel_comp_supp_modelc, type = "III")
+# emmeans(rel_comp_supp_modelc, specs = "rel_identity") %>%
+#   pairs(adjust = "tukey")
 
 easy_tables(rel_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
                       data = ea_data)
+
+# car::Anova(sm_comp_supp_model, type = "III")
 
 easy_tables(sm_comp_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1533,119 +1762,124 @@ sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
 easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-
-
 ### RS SUPPORT
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
-
+# car::Anova(gen_rel_supp_model, type = "III")
 easy_tables(gen_rel_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 gen_rel_supp_modelc <- lm(gen_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ciswoman + tgd,
+                       asian + black + latine + multi_re + plurisexual + ciswoman + tgd + pi_var + hsi + edcn,
                       data = ea_data)
 
 easy_tables(gen_rel_supp_modelc, "rel_identity")
 ```
 
-
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
-
+car::Anova(fam_rel_supp_model, type = "III")
 easy_tables(fam_rel_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 fam_rel_supp_modelc <- lm(fam_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + ageyear,
+                       asian + black + latine + multi_re + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
+
+
+emmeans(fam_rel_supp_modelc, specs = "rel_identity") %>%
+  pairs(adjust = "tukey")
 
 easy_tables(fam_rel_supp_modelc, "rel_identity")
 ```
 
-
 #### Religious Contact
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
-
+car::Anova(rel_rel_supp_model, type = "III")
 easy_tables(rel_rel_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 rel_rel_supp_modelc <- lm(rel_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + ageyear,
+                       asian + black + latine + multi_re + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
+
+emmeans(rel_rel_supp_modelc, specs = "rel_identity") %>%
+  pairs(adjust= "tukey")
 
 easy_tables(rel_rel_supp_modelc, "rel_identity")
 ```
 
-
 #### SM Contact
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
                       data = ea_data)
-
+car::Anova(sm_rel_supp_model, type = "III")
 easy_tables(sm_rel_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_rel_supp_modelc <- lm(sm_rel_supp ~ rel_identity +
                        asian + black + latine + multi_re,
                       data = ea_data)
@@ -1660,7 +1894,8 @@ easy_tables(sm_rel_supp_modelc, "rel_identity")
 #### General
 
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1668,17 +1903,16 @@ easy_tables(gen_est_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1689,7 +1923,8 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 #### Family
 
 #### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1697,17 +1932,16 @@ easy_tables(fam_est_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1716,8 +1950,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1725,17 +1961,16 @@ easy_tables(rel_est_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1744,25 +1979,27 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
                       data = ea_data)
 
 easy_tables(sm_est_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1773,24 +2010,26 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ### Autonomy Support
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
 easy_tables(gen_aut_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1799,8 +2038,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1808,17 +2049,16 @@ easy_tables(fam_aut_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1827,8 +2067,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1836,17 +2078,16 @@ easy_tables(rel_aut_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1855,24 +2096,26 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivaraite Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
                       data = ea_data)
 easy_tables(sm_aut_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1883,25 +2126,27 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ### Instrumental Support
 
 #### General
+
 ##### Bivariate model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
 
 easy_tables(gen_int_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1910,8 +2155,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1919,17 +2166,16 @@ easy_tables(fam_int_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1938,8 +2184,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
                       data = ea_data)
 
@@ -1947,17 +2195,16 @@ easy_tables(rel_int_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1966,25 +2213,27 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
                       data = ea_data)
 
 easy_tables(sm_int_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -1995,8 +2244,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ### Informational Support
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2004,17 +2255,16 @@ easy_tables(gen_inf_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2023,8 +2273,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2032,17 +2284,16 @@ easy_tables(fam_inf_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2051,8 +2302,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2060,17 +2313,16 @@ easy_tables(rel_inf_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2079,8 +2331,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2088,17 +2342,16 @@ easy_tables(sm_inf_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2109,8 +2362,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ### Emotional Support
 
 #### General
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2118,17 +2373,16 @@ easy_tables(gen_emo_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2137,25 +2391,27 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Family
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
 
 easy_tables(fam_emo_supp_model, "rel_identity")
 ```
+
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2164,8 +2420,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### Religious Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2173,17 +2431,16 @@ easy_tables(rel_emo_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)
@@ -2192,8 +2449,10 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
 #### SM Contact
+
 ##### Bivariate Model
-```{r warning = FALSE}
+
+```{r warning = FALSE, results = "asis"}
 sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
                       data = ea_data)
 
@@ -2201,17 +2460,16 @@ easy_tables(sm_emo_supp_model, "rel_identity")
 ```
 
 ##### Control Model
+
 ```{r}
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", 
-                "plurisexual", 
-                "ciswoman", "tgd")
+  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
 )
 ```
 
-```{r warning = FALSE}
+```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + multi_re + plurisexual + ageyear,
                       data = ea_data)

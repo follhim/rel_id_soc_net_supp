@@ -1,6 +1,8 @@
 data/
 rel_identity/
 egor_object/
+_book/
+_output/
 
 import_data.R
 import_sav_data.R
@@ -10,3 +12,4 @@ import_sav_data.R
 *.Rhistory
 .Rproj.user/
 .Rproj.user
+/.quarto/
