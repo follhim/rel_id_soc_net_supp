@@ -85,11 +85,13 @@ source(here("functions", "demograph.r"))
 ### Race
 ```{r}
 data %>%
-  count(race_ethnicity) %>%
+  count(race2) %>%
   mutate(percentage = n / sum(n) * 100)
 
+data$race <- data$race2
+
 data %>%
-  filter(race_ethnicity == "Other") %>%
+  filter(race2 == "Multiracial/ethnic") %>%
   count(race_combo, sort = TRUE) %>%
   print(n = Inf)
 ```
@@ -97,12 +99,12 @@ data %>%
 #### Create Dummy Variables
 
 ```{r}
-data$asian <- ifelse(data$race_ethnicity == "Asian Non-Latine", 1, 0)
-data$black <- ifelse(data$race_ethnicity == "Black Non-Latine", 1, 0)
-data$latine <- ifelse(data$race_ethnicity == "Latine Non-White", 1, 0)
-data$white <- ifelse(data$race_ethnicity == "White Non-Latine", 1, 0)
-data$white_latine <- ifelse(data$race_ethnicity == "White Latine", 1, 0)
-data$other <- ifelse(data$race_ethnicity == "Other", 1, 0)
+data$asian <- ifelse(data$race == "Asian Non-Latine", 1, 0)
+data$black <- ifelse(data$race == "Black Non-Latine", 1, 0)
+data$latine <- ifelse(data$race == "Latine Non-White", 1, 0)
+data$white <- ifelse(data$race == "White Non-Latine", 1, 0)
+data$white_latine <- ifelse(data$race == "White Latine", 1, 0)
+data$other <- ifelse(data$race == "Multiracial/ethnic" | data$race == "MENA", 1, 0)
 ```
 
 ### Gender
@@ -128,6 +130,7 @@ table(data$sex2)
 
 # Demographic Sexual Identity
 table(data$sex3)
+data$sexid <- data$sex3
 
 # Monosexual Sexual Identity
 table(data$sex4)
@@ -361,10 +364,37 @@ data$rel_identity3 <- ifelse(data$rel_identity2 == "Current" | data$rel_identity
 table(data$rel_identity3)
 ```
 
+#### Import Manual Coding
+```{r}
+rel_id_code <- read.xlsx(here("screen", "SK_NA_responses_041525R.xlsx"))
+```
+
+```{r}
+# Create the new rel_identity4 variable
+data$rel_identity4 <- data$rel_identity3  # Start with current values
+
+# For each row in rel_id_code
+for (i in 1:nrow(rel_id_code)) {
+  id_value <- rel_id_code$ID[i]
+  final_value <- rel_id_code$Final[i]
+  
+  # If Final value is not NA, update rel_identity4 where row number matches ID
+  if (!is.na(final_value)) {
+    # Find matching row in data where row number equals ID
+    matching_row <- which(row.names(data) == as.character(id_value))
+    
+    if (length(matching_row) > 0) {
+      data$rel_identity4[matching_row] <- final_value
+    }
+  }
+}
+table(data$rel_identity4)
+```
+
 ### Factor Them
 
 ```{r warning = FALSE}
-data$rel_identity <- as.factor(data$rel_identity3)
+data$rel_identity <- as.factor(data$rel_identity4)
 data$former <- ifelse(data$rel_identity == "Former", 1, 0)
 data$never <- ifelse(data$rel_identity == "Never", 1, 0)
 ```
@@ -372,7 +402,7 @@ data$never <- ifelse(data$rel_identity == "Never", 1, 0)
 ## Demographic Table
 ```{r}
 dem_data <- data %>%
-  select(rel_identity, ageyear, edcn, pi, race3, sex_id2, gi, hsi)
+  select(rel_identity, ageyear, edcn, pi, race, sexid, gi, hsi)
 
 dem_data <- dem_data %>%
   # Convert the haven_labelled columns to factors
@@ -385,16 +415,16 @@ dem_data <- dem_data %>%
 dem_table <- gtsummary::tbl_summary(
   dem_data,
   by = rel_identity,
-  include = c(ageyear, sex_id2, gi, race3, hsi, edcn, pi),
+  include = c(ageyear, sexid, gi, race, hsi, edcn, pi),
   statistic = list(
     ageyear ~ "{mean} ({sd})"),
   missing = "no",
-  digits = everything() ~ 2,
+  digits = list(ageyear ~ 2),  # Specify each continuous variable explicitly
   label = list(
     ageyear ~ "Age", 
-    sex_id2 ~ "Sexual Identity", 
+    sexid ~ "Sexual Identity", 
     gi ~ "Gender Identity", 
-    race3 ~ "Racial/Ethnic Identity",
+    race ~ "Racial/Ethnic Identity",
     hsi ~ "Income",
     edcn ~ "Education", 
     pi ~ "Political Identity"
@@ -465,8 +495,8 @@ data_text <- data_text |>
 #                       max.alters = 10, # Number of maximum alters that were named by participants
 #                       aa.first.var = "ap1_2") # Name of first alter-alter variable
 # 
-# saveRDS(ego_object, here("egor_object", "egor_050825.rds"))
-ego_object <- readRDS(file = here("egor_object", "egor_050825.rds"))
+# saveRDS(ego_object, here("egor_object", "egor_051525.rds"))
+ego_object <- readRDS(file = here("egor_object", "egor_051525.rds"))
 
 ego_object <- ego_object |> 
   activate(aatie) |> 
@@ -924,14 +954,16 @@ ea_data$pi_var <- as.numeric(ea_data$pi)
 
 ## Correlation Table
 ```{r}
+source(here("functions", "apacortables.R"))
 ea_data %>%
-  select(ageyear, asian, black, latine, multi_re, plurisexual, ciswoman, tgd, edcn, hsi, pi_var,
+  select(former, never, ageyear, edcn, hsi, pi_var,
          fam_prop, rel_prop, sm_prop, 
          density, gen_cont, gen_out,
          gen_comp_supp, gen_idsupp, gen_rel_supp) %>%
-  apaTables::apa.cor.table(filename = here("tables", "cor_table.doc"),
+  enhanced_cor_table(filename = here("tables", "cor_table.docx"),
                            show.conf.interval = F,
-                           show.pvalue = F)
+                           show.pvalue = F,
+                     shift.descriptives = T)
 ```
 
 # Analysis
@@ -940,10 +972,7 @@ ea_data %>%
 ```{r}
 source(here("functions", "covariate.R"))
 source(here("functions", "easy_tables.R"))
-
-ea_data$num_care <- as.numeric(ea_data$careless)
 ```
-
 
 
 This is a convenient function that helps us present our pairwise results with `Cohen's d`, and in a tabular format.
@@ -959,11 +988,11 @@ fam_prop_glm <- glm(fam_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
 
-jtools::summ(fam_prop_glm, digits = 3)
+jtools::summ(fam_prop_glm, digits = 3, scale = T)
 
 Anova(fam_prop_glm, type = "III", test = "LR")
 
-# parameters::equivalence_test(fam_prop_glm)
+parameters::equivalence_test(fam_prop_glm)
 ```
 
 ```{r}
@@ -978,39 +1007,39 @@ emmeans(fam_prop_glm, specs = "rel_identity") |>
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_prop"),
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi_var")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 ) %>%
   print(n = 50)
 ```
 
 ```{r warning = FALSE}
 fam_prop_glmc <- glm(fam_prop ~ rel_identity +
-                    ageyear + asian + black + latine + multi_re + ciswoman + tgd + pi_var + edcn + hsi, # control
+                    ageyear + asian + black + latine + white_latine + other + ciswoman + tgd + pi_var + edcn + hsi, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
-jtools::summ(fam_prop_glmc, digits = 3)
+jtools::summ(fam_prop_glmc, digits = 3, scale = T)
 Anova(fam_prop_glmc, type = "III", test = "LR")
+
+parameters::equivalence_test(fam_prop_glmc)
 
 # effect size
 emmeans(fam_prop_glmc, specs = "rel_identity") |>
   pairs(adjust = "tukey")
 ```
 
-#### Careless
+#### Supplemental Table
 ```{r}
-ea_data$careless <- as.factor(ea_data$careless)
-fam_prop_glm_careless <- glm(fam_prop ~ rel_identity * careless +
-                    ageyear + asian + black + latine + multi_re + ciswoman + tgd, # control
-                    data = ea_data,
-                    family = binomial(link = "logit"))
+source(here("functions", "glm_supp_tabs.R"))
 
-fam_prop_glm_careless %>%
-  jtools::summ()
+fam_prop_supp_tab <- glm_supp_tab(fam_prop_glm, fam_prop_glmc) %>%
+  gt::gt()
 
-library(interactions)
+fam_prop_supp_tab
 
-cat_plot(fam_prop_glm_careless, pred = rel_identity, modx = careless)
+fam_prop_supp_tab %>%
+  gt::gtsave(filename = here("tables", "s4a_tables.docx"))
+
 ```
 
 ### Religious Proportion
@@ -1025,6 +1054,8 @@ rel_prop_glm <- glm(rel_prop ~ rel_identity,
 jtools::summ(rel_prop_glm, digits = 3)
 Anova(rel_prop_glm, type = "III", test = "LR")
 
+parameters::equivalence_test(rel_prop_glm)
+
 # effect size
 emmeans(rel_prop_glm, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
@@ -1036,23 +1067,37 @@ emmeans(rel_prop_glm, specs = "rel_identity") |>
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_prop"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE}
 rel_prop_glmc <- glm(rel_prop ~ rel_identity + 
-                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual + pi_var + edcn + hsi, # control
+                      asian + black + latine + white_latine + other + ciswoman + tgd + plurisexual + pi_var + edcn + hsi, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(rel_prop_glmc, digits = 3)
 Anova(rel_prop_glmc, type = "III", test = "LR")
 
+parameters::equivalence_test(rel_prop_glmc)
+
 # effect size
 emmeans(rel_prop_glmc, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
 ```
+
+#### Supplemental Table
+```{r}
+rel_prop_supp_tab <- glm_supp_tab(rel_prop_glm, rel_prop_glmc) %>%
+  gt::gt()
+
+rel_prop_supp_tab
+
+rel_prop_supp_tab %>%
+  gt::gtsave(filename = here("tables", "s4b_tables.docx"))
+```
+
 
 ### SM Proportion
 
@@ -1067,7 +1112,7 @@ jtools::summ(sm_prop_glm, digits = 3)
 
 Anova(sm_prop_glm, type = "III", test = "LR")
 
-# parameters::equivalence_test(sm_prop_glm)
+parameters::equivalence_test(sm_prop_glm)
 
 # effect size
 emmeans(sm_prop_glm, specs = "rel_identity") |>
@@ -1080,22 +1125,32 @@ emmeans(sm_prop_glm, specs = "rel_identity") |>
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_prop"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE}
 sm_prop_glmc <- glm(sm_prop ~ rel_identity + 
-                      asian + black + latine + multi_re + ciswoman + tgd + pi_var + hsi + edcn, # control
+                      asian + black + latine + white_latine + other + ciswoman + tgd + pi_var + hsi + edcn, # control
                     data = ea_data,
                     family = binomial(link = "logit"))
 
 jtools::summ(sm_prop_glmc, digits = 3)
 Anova(sm_prop_glmc, type = "III", test = "LR")
 
+parameters::equivalence_test(sm_prop_glmc)
+
 # effect size
 emmeans(sm_prop_glmc, specs = "rel_identity") |>
   pairs(adjust = "tukey") 
+```
+
+#### Supplemental Table
+```{r}
+sm_prop_supp_tab <- glm_supp_tab(sm_prop_glm, sm_prop_glmc) %>%
+  gt::gt()
+sm_prop_supp_tab %>%
+  gt::gtsave(filename = here("tables", "s4c_table.docx"))
 ```
 
 ## ANCOVA Models
@@ -1119,13 +1174,13 @@ easy_tables(density_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "density"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 density_modelc <- lm(density ~ rel_identity +
-                      asian + black + latine + multi_re + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
+                      asian + black + latine + white_latine + other + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
                       data = ea_data)
 
 emmeans(density_modelc, specs = "rel_identity") %>%
@@ -1155,13 +1210,13 @@ easy_tables(gen_cont_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 gen_cont_modelc <- lm(gen_cont ~ rel_identity +
-                        asian + black + latine + multi_re + + pi_var + hsi + edcn,
+                        asian + black + latine + white_latine + other + + pi_var + hsi + edcn,
                       data = ea_data)
 
 easy_tables(gen_cont_modelc, "rel_identity")
@@ -1199,13 +1254,13 @@ easy_tables(fam_cont_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 fam_cont_modelc <- lm(fam_cont ~ rel_identity +
-                        asian + black + latine + multi_re + ageyear,
+                        asian + black + latine + white_latine + other + ageyear,
                       data = ea_data)
 
 easy_tables(fam_cont_modelc, "rel_identity")
@@ -1228,7 +1283,7 @@ easy_tables(rel_cont_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
@@ -1257,13 +1312,13 @@ easy_tables(sm_cont_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_cont"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_cont_modelc <- lm(sm_cont ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual,
                       data = ea_data)
 
 easy_tables(sm_cont_modelc, "rel_identity")
@@ -1290,13 +1345,13 @@ easy_tables(gen_out_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 gen_out_modelc <- lm(gen_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
+                       asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
                       data = ea_data)
 
 easy_tables(gen_out_modelc, "rel_identity")
@@ -1319,13 +1374,13 @@ easy_tables(fam_out_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 fam_out_modelc <- lm(fam_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + hsi + pi_var + edcn,
                       data = ea_data)
 
 easy_tables(fam_out_modelc, "rel_identity")
@@ -1352,13 +1407,13 @@ easy_tables(rel_out_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 rel_out_modelc <- lm(rel_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + tgd + ciswoman + edcn + hsi + pi_var,
+                       asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + edcn + hsi + pi_var,
                       data = ea_data)
 
 # car::Anova(rel_out_modelc, type = "III")
@@ -1387,13 +1442,13 @@ easy_tables(sm_out_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_out"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_out_modelc <- lm(sm_out ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual,
                       data = ea_data)
 
 easy_tables(sm_out_modelc, "rel_identity")
@@ -1421,13 +1476,13 @@ easy_tables(gen_idsupp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 gen_idsupp_modelc <- lm(gen_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
 
 # car::Anova(gen_idsupp_modelc, type = "III")
@@ -1454,13 +1509,13 @@ easy_tables(fam_idsupp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 fam_idsupp_modelc <- lm(fam_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual,
                       data = ea_data)
 
 easy_tables(fam_idsupp_modelc, "rel_identity")
@@ -1485,13 +1540,13 @@ easy_tables(rel_idsupp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 rel_idsupp_modelc <- lm(rel_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
 
 easy_tables(rel_idsupp_modelc, "rel_identity")
@@ -1518,13 +1573,13 @@ easy_tables(sm_idsupp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_idsupp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_idsupp_modelc <- lm(sm_idsupp ~ rel_identity +
-                       asian + black + latine + multi_re + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
 
 # car::Anova(sm_idsupp_modelc, type = "III")
@@ -1555,13 +1610,13 @@ easy_tables(gen_comp_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 gen_comp_supp_modelc <- lm(gen_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + tgd + ciswoman + ageyear,
+                       asian + black + latine + white_latine + other + tgd + ciswoman + ageyear,
                       data = ea_data)
 
 gen_comp_supp_modelc %>%
@@ -1588,13 +1643,13 @@ easy_tables(fam_comp_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 fam_comp_supp_modelc <- lm(fam_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + tgd + ciswoman,
+                       asian + black + latine + white_latine + other + tgd + ciswoman,
                       data = ea_data)
 
 easy_tables(fam_comp_supp_modelc, "rel_identity")
@@ -1617,13 +1672,13 @@ easy_tables(rel_comp_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 rel_comp_supp_modelc <- lm(rel_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + tgd + ciswoman,
+                       asian + black + latine + white_latine + other + tgd + ciswoman,
                       data = ea_data)
 
 # car::Anova(rel_comp_supp_modelc, type = "III")
@@ -1652,13 +1707,13 @@ easy_tables(sm_comp_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1683,13 +1738,13 @@ easy_tables(gen_rel_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "gen_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 gen_rel_supp_modelc <- lm(gen_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ciswoman + tgd + pi_var + hsi + edcn,
+                       asian + black + latine + white_latine + other + plurisexual + ciswoman + tgd + pi_var + hsi + edcn,
                       data = ea_data)
 
 easy_tables(gen_rel_supp_modelc, "rel_identity")
@@ -1712,13 +1767,13 @@ easy_tables(fam_rel_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "fam_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 fam_rel_supp_modelc <- lm(fam_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + ageyear + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
 
 
@@ -1745,13 +1800,13 @@ easy_tables(rel_rel_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 rel_rel_supp_modelc <- lm(rel_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re + ageyear + hsi + pi_var + edcn,
+                       asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
 
 emmeans(rel_rel_supp_modelc, specs = "rel_identity") %>%
@@ -1777,7 +1832,7 @@ easy_tables(sm_rel_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_rel_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
@@ -1810,13 +1865,13 @@ easy_tables(gen_est_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1839,13 +1894,13 @@ easy_tables(fam_est_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1868,13 +1923,13 @@ easy_tables(rel_est_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1897,13 +1952,13 @@ easy_tables(sm_est_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1927,13 +1982,13 @@ easy_tables(gen_aut_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1956,13 +2011,13 @@ easy_tables(fam_aut_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -1985,13 +2040,13 @@ easy_tables(rel_aut_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2013,13 +2068,13 @@ easy_tables(sm_aut_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2044,13 +2099,13 @@ easy_tables(gen_int_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2073,13 +2128,13 @@ easy_tables(fam_int_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2102,13 +2157,13 @@ easy_tables(rel_int_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2131,13 +2186,13 @@ easy_tables(sm_int_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2162,13 +2217,13 @@ easy_tables(gen_inf_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2191,13 +2246,13 @@ easy_tables(fam_inf_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2220,13 +2275,13 @@ easy_tables(rel_inf_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2249,13 +2304,13 @@ easy_tables(sm_inf_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2280,13 +2335,13 @@ easy_tables(gen_emo_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2309,13 +2364,13 @@ easy_tables(fam_emo_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2338,13 +2393,13 @@ easy_tables(rel_emo_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")
@@ -2367,13 +2422,13 @@ easy_tables(sm_emo_supp_model, "rel_identity")
 check_correlations(
   data = ea_data,
   focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
-  demo_vars = c("ageyear", "asian", "black", "latine", "multi_re", "plurisexual", "ciswoman", "tgd", "num_care", "edcn", "hsi", "pi")
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
 ```
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
-                       asian + black + latine + multi_re + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
 
 easy_tables(sm_comp_supp_modelc, "rel_identity")

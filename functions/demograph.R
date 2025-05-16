@@ -3,7 +3,10 @@ library(dplyr)
 library(stringr)
 library(tidyr)
 
-# Step 1: Create a complete combination identifier showing all selected identities
+# Full rewrite with only the lookup table approach
+# No is_white, is_black, etc. flags
+
+# Step 1: Create the raw race_combo variable
 data <- data %>%
   mutate(
     # Create string combinations of all selected race/ethnicity identities
@@ -28,80 +31,116 @@ data <- data %>%
     race_combo = case_when(
       race_combo == "" ~ "None selected",
       TRUE ~ str_remove(race_combo, "_$")
-    ),
-    
-    # Create flags for key identities
-    is_white = rei_1 == 1,
-    is_black = rei_2 == 1,
-    is_asian = rei_3 == 1,
-    is_latine = rei_8 == 1
+    )
   )
 
-# Step 2: Count the frequency of each unique combination
+# Step 2: Count the frequency of each unique combination (race1)
 combo_counts <- data %>%
   count(race_combo, sort = TRUE) %>%
   rename(frequency = n)
 
 # Print out the unique combinations and their frequencies
+print("Race1 - Raw combinations of all responses:")
 print(combo_counts, n = Inf)
 
-# Step 3: Create the race_ethnicity variable with the specified groups
+# Step 3: Create a lookup table for race2 categories
+race2_lookup <- tribble(
+  ~race_combo, ~race2,
+  # Single-race categories
+  "Asian", "Asian Non-Latine",
+  "Black", "Black Non-Latine",
+  "Latine", "Latine Non-White",
+  "White", "White Non-Latine",
+  "MENA", "MENA",
+  
+  # Special combination
+  "White_Latine", "White Latine",
+  
+  # All other combinations go to Multiracial/ethnic
+  "White_Asian", "Multiracial/ethnic",
+  "White_Asian_Multiracial", "Multiracial/ethnic",
+  "White_Black_Multiracial", "Multiracial/ethnic",
+  "Black_Native American", "Multiracial/ethnic",
+  "Multiracial", "Multiracial/ethnic",
+  "White_Black_Latine_Multiracial", "Multiracial/ethnic",
+  "White_Latine_Multiracial", "Multiracial/ethnic",
+  "White_MENA", "Multiracial/ethnic",
+  "Asian_Latine", "Multiracial/ethnic",
+  "Asian_Multiracial", "Multiracial/ethnic",
+  "Asian_Pacific Islander", "Multiracial/ethnic",
+  "Black_Latine_Multiracial", "Multiracial/ethnic",
+  "Latine_Multiracial", "Multiracial/ethnic",
+  "White_Black", "Multiracial/ethnic",
+  "White_Native American_Latine_Multiracial", "Multiracial/ethnic",
+  "Black_Another racial identity", "Multiracial/ethnic",
+  "Black_Asian", "Multiracial/ethnic",
+  "Black_Prefer not to answer", "Multiracial/ethnic",
+  "Multiracial_Another racial identity", "Multiracial/ethnic",
+  "Pacific Islander_Latine", "Multiracial/ethnic",
+  "White_Another racial identity", "Multiracial/ethnic",
+  "White_Black_Asian_Pacific Islander_Native American_Native Hawaiian_MENA_Latine_Multiracial_Another racial identity", "Multiracial/ethnic",
+  "White_Native American", "Multiracial/ethnic",
+  "White_Native American_Latine", "Multiracial/ethnic",
+  "Black_Latine", "Multiracial/ethnic"
+)
+
+# Step 4: Apply the lookup table to create the race2 variable
+# First, check the structure of the lookup table
+print("Structure of race2_lookup:")
+str(race2_lookup)
+
+# Apply lookup more explicitly
 data <- data %>%
   mutate(
-    race_ethnicity = case_when(
-      # Missing data - ONLY truly missing data
-      race_combo == "NANANANANANANANANANANA" ~ NA_character_,
-      
-      # Exact matches for the main categories
-      # 1. Asian Non-Latine - ONLY the single selection "Asian"
-      race_combo == "Asian" ~ "Asian Non-Latine",
-      
-      # 2. Black Non-Latine - ONLY the single selection "Black"
-      race_combo == "Black" ~ "Black Non-Latine",
-      
-      # 3. Latine Non-White - ONLY the single selection "Latine"
-      race_combo == "Latine" ~ "Latine Non-White",
-      
-      # 4. White Non-Latine - ONLY the single selection "White"
-      race_combo == "White" ~ "White Non-Latine",
-      
-      # 5. White Latine - ONLY the specific combination "White_Latine"
-      race_combo == "White_Latine" ~ "White Latine",
-      
-      # 6. Other - everything else
-      TRUE ~ "Other"
-    ),
-    
-    # Convert to factor with logical ordering
-    race_ethnicity = factor(
-      race_ethnicity,
+    race2_category = NA_character_  # Start with NA
+  )
+
+# Manually handle each mapping 
+for (i in 1:nrow(race2_lookup)) {
+  combo <- race2_lookup$race_combo[i]
+  category <- race2_lookup$race2[i]
+  
+  # Update the race2_category for matching rows
+  data$race2_category[data$race_combo == combo] <- category
+}
+
+# Convert to factor with the specified ordering
+data <- data %>%
+  mutate(
+    race2 = factor(
+      race2_category,
       levels = c(
-        "Asian Non-Latine", 
-        "Black Non-Latine", 
-        "Latine Non-White", 
+        "Asian Non-Latine",
+        "Black Non-Latine",
+        "Latine Non-White",
         "White Non-Latine", 
-        "White Latine", 
-        "Other"
+        "MENA",
+        "White Latine",
+        "Multiracial/ethnic"
       )
     )
   )
 
-# Create table showing distribution of race_ethnicity
-race_distribution <- data %>%
-  count(race_ethnicity) %>%
-  mutate(percentage = n / sum(n) * 100)
+# Create table showing distribution of race2
+race2_distribution <- data %>%
+  count(race2) %>%
+  mutate(percentage = n / sum(n, na.rm = TRUE) * 100)
 
-print(race_distribution)
+print("Race2 distribution:")
+print(race2_distribution)
 
-# Optional: Show detailed breakdown of what went into "Other" category
-other_combos <- data %>%
-  filter(race_ethnicity == "Other") %>%
+# Show NA values separately
+na_count <- sum(is.na(data$race2))
+print(paste("Number of NA values in race2:", na_count))
+
+# Optional: Show detailed breakdown of which combinations weren't matched
+unmatched_combos <- data %>%
+  filter(is.na(race2)) %>%
   count(race_combo, sort = TRUE) %>%
   rename(frequency = n)
 
-print("Breakdown of 'Other' category:")
-print(other_combos)
-
+print("Combinations not assigned to any race2 category:")
+print(unmatched_combos, n = Inf)
 #################### GENDER IDENTITY #############################
 
 data <- data %>%
