@@ -4,6 +4,7 @@ egor_object/
 screen/
 _book/
 _output/
+archives/
 
 import_data.R
 import_sav_data.R
@@ -15,3 +16,4 @@ import_sav_data.R
 .Rproj.user/
 .Rproj.user
 /.quarto/
+Analysis_files/figure-commonmark/

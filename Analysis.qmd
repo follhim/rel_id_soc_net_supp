@@ -76,102 +76,34 @@ data[data == -99] <- NA
 
 # Create Variables
 
-## Careless Responding
-```{r}
-pacman::p_load(careless, tidyverse)
-```
-
-### Longstring
-```{r}
-longstring <- longstring(data)
-describe(longstring)
-long_outlier <- ((sd(longstring) * 2) + mean(longstring))
-data$longstring <- ifelse(longstring > long_outlier, 1, 0)
-table(data$longstring)
-```
-
-### Psychometric Synonyms
-```{r}
-psy_syn <- data %>%
-  select(139:2071) %>% # 
-  select_if(is.numeric) %>%  # Replace NA with 0 (or another method)
-  psychsyn(critval = .60)
-describe(psy_syn)
-hist(psy_syn, main = "Histogram of psychometrical synonyms index")
-syn_out <- mean(psy_syn, na.rm = TRUE) - 3 * sd(psy_syn, na.rm = TRUE)  
-data$psy_syn <- ifelse(psy_syn < syn_out, 1, 0)
-table(data$psy_syn)
-```
-
-### Duration
-```{r}
-duration <- (data$duration__in_seconds_ / 60)
-data$duration <- ifelse(duration < 20, 1, 0)
-table(data$duration)
-```
-
-### Final Careless Variable
-```{r}
-data$careless <- rowSums(data[, c("duration", "psy_syn", "longstring")], na.rm = TRUE)
-table(data$careless)
-
-data$careless <- ifelse(data$careless > 0, 1, 0)
-table(data$careless)
-```
-
 ## Demographic Variables
 
-```{r}
+```{r, echo=FALSE}
 source(here("functions", "demograph.r"))
 ```
 
 ### Race
-
 ```{r}
-data |>
-  select(race3) |>
-  tbl_summary(
-    label = (race3 ~ "Racial Identity")
-  )
+data %>%
+  count(race_ethnicity) %>%
+  mutate(percentage = n / sum(n) * 100)
+
+data %>%
+  filter(race_ethnicity == "Other") %>%
+  count(race_combo, sort = TRUE) %>%
+  print(n = Inf)
 ```
 
 #### Create Dummy Variables
 
 ```{r}
-data$asian <- ifelse(data$race2 == "Asian", 1, 0)
-data$black <- ifelse(data$race2 == "Black", 1, 0)
-data$latine <- ifelse(data$race2 == "Latine", 1, 0)
-data$multi_re <- ifelse(data$race2 == "Multiracial/ethnic", 1, 0)
+data$asian <- ifelse(data$race_ethnicity == "Asian Non-Latine", 1, 0)
+data$black <- ifelse(data$race_ethnicity == "Black Non-Latine", 1, 0)
+data$latine <- ifelse(data$race_ethnicity == "Latine Non-White", 1, 0)
+data$white <- ifelse(data$race_ethnicity == "White Non-Latine", 1, 0)
+data$white_latine <- ifelse(data$race_ethnicity == "White Latine", 1, 0)
+data$other <- ifelse(data$race_ethnicity == "Other", 1, 0)
 ```
-
-```{r}
-re_mult_dat <- data %>%
-  select(rei_1:rei_11)
-
-re_mult_dat <- re_mult_dat %>%
-  rename(
-    "White" = "rei_1",
-  "Black" = "rei_2",
-  "Asian" = "rei_3",
-  "Pacific Islander" = "rei_4",
-  "Native American" = "rei_5",
-  "Native Hawaiian" = "rei_6",
-  "MENA" = "rei_7",
-  "Latine" = "rei_8",
-  "Multiracial" = "rei_9",
-  "Another" = "rei_10",
-  "Refused" = "rei_11")
-
-re_multiple <- data.frame(Variable = character(), 
-                    Not_Latine = numeric(), 
-                    Is_Latine = numeric(),
-                    stringsAsFactors = FALSE)
-
-source(here("functions", "rac_comb.R"))
-race_combination <- race_combination %>%
-  select(combination, frequency)
-```
-
 
 ### Gender
 
@@ -191,67 +123,37 @@ data$tgd <- ifelse(data$gender == "tgd", 1, 0)
 ### Sexual Orientation
 
 ```{r}
-data |>
-  select(sex_id1, sex_id2) |>
-  tbl_summary(
-    label = c(
-      sex_id1 ~ "Sexual Identity v.1",
-      sex_id2 ~ "Sexual Identity v.2"
-    )
-  )
+# Raw Combinations of Sexual Orientation
+table(data$sex2)
 
-si_multiple <- data |>
-  slice(which(data$sex_id2 == "Multiple")) |> # Respondent ID No.
-  select(si_1:si_10)
+# Demographic Sexual Identity
+table(data$sex3)
 
-si_multiple <- si_multiple %>% rename(
-  "Gay" = "si_1",
-      "Lesbian" = "si_2",
-      "Bisexual" = "si_3",
-      "Pansexual" = "si_4",
-      "Heterosexual/straight" = "si_5",
-      "Queer" = "si_6",
-      "Asexual" = "si_7",
-      "Demisexual" = "si_8",
-      "Questioning/unsure" = "si_9",
-      "Another sexual identity" = "si_10",
-)
+# Monosexual Sexual Identity
+table(data$sex4)
 
-si_multiple <- as.data.frame(si_multiple)
+data %>%
+   filter(sex4 == "Other") %>%
+   count(sex2, sort = TRUE) %>%
+   rename(frequency = n)
 
-source(here("functions", "sec_combination.R"))
+table(data$sex5)
 ```
 
 #### Create Dummy Variable
 
 ```{r}
-data$plurisexual <- ifelse(data$plurisexual == "Plurisexual", 1, 0)
+data <- data %>%
+  mutate(
+    plurisexual = case_when(
+      sex5 == "Monosexual" ~ 0,
+      sex5 == "Plurisexual" ~ 1,
+      sex5 != "Monosexual" | sex5 != "Plurisexual" ~ NA
+    )
+  )
+
 table(data$plurisexual)
 ```
-
-### Screen Race and Sexual Orientation
-```{r}
-library(openxlsx)
-wb <- createWorkbook()
-
-# Race
-addWorksheet(wb, "Race")
-writeData(wb, "Race", race_combination)
-
-# Sexual Orientation
-addWorksheet(wb, "Sexual Identity")
-writeData(wb, "Sexual Identity", si_multiple)
-
-# Sexual Orientation Combination
-addWorksheet(wb, "Sexual Identity Combination")
-writeData(wb, "Sexual Identity Combination", sex_comb)
-
-
-current_date <- format(Sys.Date(), "%m%d%y")
-filename <- paste0("re_si_screen_", current_date, ".xlsx")
-saveWorkbook(wb, here("screen", filename), overwrite = TRUE)
-```
-
 
 ### Recode Age
 ```{r}
