@@ -990,7 +990,8 @@ fam_prop_glm <- glm(fam_prop ~ rel_identity,
 
 jtools::summ(fam_prop_glm, digits = 3, scale = T)
 
-Anova(fam_prop_glm, type = "III", test = "LR")
+Anova(fam_prop_glm, type = "III", test = "LR") %>%
+  round(digits = 3)
 
 parameters::equivalence_test(fam_prop_glm)
 ```
@@ -998,8 +999,25 @@ parameters::equivalence_test(fam_prop_glm)
 ```{r}
 # effect size
 emmeans(fam_prop_glm, specs = "rel_identity") |>
-  pairs(adjust = "tukey") 
+  pairs(adjust = "tukey")
 ```
+
+##### ANOVA
+```{r}
+aov_fam_prop <- lm(fam_prop ~ rel_identity,
+                    data = ea_data)
+
+aov_fam_prop_em <- emmeans(aov_fam_prop, specs = "rel_identity")
+emmeans::eff_size(aov_fam_prop_em, 
+                  sigma = sigma(aov_fam_prop), 
+                  edf = df.residual(aov_fam_prop),
+                  method = "tukey") %>%
+  as_tibble() %>%
+  select(-SE, -df) %>%
+  mutate(across(where(is.numeric), ~round(.x, 2))) %>%
+  gt::gt()
+```
+
 
 #### Control Model
 
@@ -1019,7 +1037,12 @@ fam_prop_glmc <- glm(fam_prop ~ rel_identity +
                     family = binomial(link = "logit"))
 
 jtools::summ(fam_prop_glmc, digits = 3, scale = T)
-Anova(fam_prop_glmc, type = "III", test = "LR")
+Anova(fam_prop_glmc, type = "III", test = "LR") %>%
+  round(digits = 3) %>%
+  as.data.frame() %>%
+  rownames_to_column("variable") %>%
+  gt::gt() %>%
+  gt::opt_table_font(font = "times new roman")
 
 parameters::equivalence_test(fam_prop_glmc)
 
@@ -1155,6 +1178,14 @@ sm_prop_supp_tab %>%
 
 ## ANCOVA Models
 
+```{r}
+source(here("functions", "pairwise_tabs.R"))
+source(here("functions", "lm_supp_tabs.R"))
+source(here("functions", "anova_supp_tabs.R"))
+```
+
+Load a custom function that will help make create nice tables faster. 
+
 ### DENSITY
 
 #### Bivariate Model
@@ -1163,9 +1194,23 @@ sm_prop_supp_tab %>%
 density_model <- lm(density ~ rel_identity,
                       data = ea_data)
 
-jtools::summ(density_model)
+create_pairwise_table(
+  density_model, 
+  specs = "rel_identity", 
+  title = "Bivariate Pairwise Comparison: Network Density",
+  docx_path = here("tables", "pairwise_tables.docx")
+)
+``` 
 
-easy_tables(density_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(density_model, 
+                title = "Network Density: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(density_model,
+                   title = "Network Density: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Control Model
@@ -1183,11 +1228,26 @@ density_modelc <- lm(density ~ rel_identity +
                       asian + black + latine + white_latine + other + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
                       data = ea_data)
 
-emmeans(density_modelc, specs = "rel_identity") %>%
-  pairs(adjust = "tukey")
-
-easy_tables(density_modelc, "rel_identity")
+create_pairwise_table(
+  density_modelc, 
+  specs = "rel_identity", 
+  title = "Control Pairwise Comparison: Network Density",
+  docx_path = here("tables", "pairwise_tables.docx")
+)
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(density_modelc, 
+                title = "Network Density: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(density_modelc,
+                   title = "Network Density: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+
 
 ### CONTACT
 
@@ -1199,9 +1259,19 @@ easy_tables(density_modelc, "rel_identity")
 gen_cont_model <- lm(gen_cont ~ rel_identity,
                       data = ea_data)
 
-# car::Anova(gen_cont_model, type = "III")
+car::Anova(gen_cont_model, type = "III") %>%
+  round(digits = 3)
+```
 
-easy_tables(gen_cont_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_cont_model, 
+                title = "Contact with All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_cont_model,
+                   title = "Contact with All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1216,24 +1286,19 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 gen_cont_modelc <- lm(gen_cont ~ rel_identity +
-                        asian + black + latine + white_latine + other + + pi_var + hsi + edcn,
+                        asian + black + latine + white_latine + other + pi_var + hsi + edcn,
                       data = ea_data)
-
-easy_tables(gen_cont_modelc, "rel_identity")
 ```
 
-##### Careless
+###### Supplemental Table
 ```{r}
-gen_cont_care <- lm(gen_cont ~ rel_identity * careless +
-                        asian + black + latine + multi_re,
-                      data = ea_data)
+create_lm_table(gen_cont_modelc, 
+                title = "Contact with All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(gen_cont_care, "rel_identity")
-
-cat_plot(gen_cont_care, 
-         pred = rel_identity, 
-         modx = careless,
-         modx.labels = c("Diligent", "Careless"))
+create_anova_table(gen_cont_modelc,
+                   title = "Contact with All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 
@@ -1244,9 +1309,19 @@ cat_plot(gen_cont_care,
 ```{r warning = FALSE, results = "asis"}
 fam_cont_model <- lm(fam_cont ~ rel_identity,
                       data = ea_data)
-
-easy_tables(fam_cont_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_cont_model, 
+                title = "Contact with Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_cont_model,
+                   title = "Contact with Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1263,7 +1338,23 @@ fam_cont_modelc <- lm(fam_cont ~ rel_identity +
                         asian + black + latine + white_latine + other + ageyear,
                       data = ea_data)
 
-easy_tables(fam_cont_modelc, "rel_identity")
+create_pairwise_table(
+  fam_cont_modelc, 
+  specs = "rel_identity", 
+  title = "Control Pairwise Comparison: Network Density",
+  docx_path = here("tables", "pairwise_tables.docx")
+)
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_cont_modelc, 
+                title = "Contact with Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_cont_modelc,
+                   title = "Contact with Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Religious
@@ -1273,8 +1364,17 @@ easy_tables(fam_cont_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 rel_cont_model <- lm(rel_cont ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_cont_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_cont_model, 
+                title = "Contact with Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_cont_model,
+                   title = "Contact with Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1289,11 +1389,21 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 rel_cont_modelc <- lm(rel_cont ~ rel_identity +
-                        asian + black + latine + multi_re,
+                        asian + black + latine + white_latine + other + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(rel_cont_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(rel_cont_modelc, 
+                title = "Contact with Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_cont_modelc,
+                   title = "Contact with Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 #### Sexual Minority
 
@@ -1302,9 +1412,19 @@ easy_tables(rel_cont_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 sm_cont_model <- lm(sm_cont ~ rel_identity,
                       data = ea_data)
-
-easy_tables(sm_cont_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_cont_model, 
+                title = "Contact with SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_cont_model,
+                   title = "Contact with SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1318,11 +1438,21 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 sm_cont_modelc <- lm(sm_cont ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(sm_cont_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_cont_modelc, 
+                title = "Contact with SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_cont_modelc,
+                   title = "Contact with SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ### OUTNESS
 
@@ -1333,10 +1463,17 @@ easy_tables(sm_cont_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_out_model <- lm(gen_out ~ rel_identity,
                       data = ea_data)
+```
 
-# car::Anova(gen_out_model, type = "III")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_out_model, 
+                title = "Outness with All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(gen_out_model, "rel_identity")
+create_anova_table(gen_out_model,
+                   title = "Outness with All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1353,9 +1490,19 @@ check_correlations(
 gen_out_modelc <- lm(gen_out ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
                       data = ea_data)
-
-easy_tables(gen_out_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_out_modelc, 
+                title = "Outness with All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_out_modelc,
+                   title = "Outness with All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 #### Family
 
@@ -1364,9 +1511,19 @@ easy_tables(gen_out_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_out_model <- lm(fam_out ~ rel_identity,
                       data = ea_data)
-
-easy_tables(fam_out_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_out_model, 
+                title = "Outness with Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_out_model,
+                   title = "Outness with Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1382,9 +1539,19 @@ check_correlations(
 fam_out_modelc <- lm(fam_out ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + hsi + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(fam_out_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_out_modelc, 
+                title = "Outness with Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_out_modelc,
+                   title = "Outness with Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 #### Religious
 
@@ -1393,13 +1560,19 @@ easy_tables(fam_out_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 rel_out_model <- lm(rel_out ~ rel_identity,
                       data = ea_data)
-
-# car::Anova(rel_out_model, type = "III")
-# emmeans(rel_out_model, specs = "rel_identity") %>%
-#   pairs(adjust = "tukey")
-
-easy_tables(rel_out_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(rel_out_model, 
+                title = "Outness with Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_out_model,
+                   title = "Outness with Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1415,12 +1588,17 @@ check_correlations(
 rel_out_modelc <- lm(rel_out ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + edcn + hsi + pi_var,
                       data = ea_data)
+```
 
-# car::Anova(rel_out_modelc, type = "III")
-# emmeans(rel_out_modelc, specs = "rel_identity") %>%
-#   pairs(adjust = "tukey")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_out_modelc, 
+                title = "Outness with Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(rel_out_modelc, "rel_identity")
+create_anova_table(rel_out_modelc,
+                   title = "Outness with Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### SM
@@ -1430,11 +1608,19 @@ easy_tables(rel_out_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 sm_out_model <- lm(sm_out ~ rel_identity,
                       data = ea_data)
-
-# car::Anova(sm_out_model, type = "III")
-
-easy_tables(sm_out_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_out_model, 
+                title = "Outness with SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_out_model,
+                   title = "Outness with SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1448,11 +1634,21 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 sm_out_modelc <- lm(sm_out ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(sm_out_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_out_modelc, 
+                title = "Outness with SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_out_modelc,
+                   title = "Outness with SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ### SO SUPPORT
 
@@ -1463,12 +1659,19 @@ easy_tables(sm_out_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
-
-# emmeans(gen_idsupp_model, specs = "rel_identity") %>%
-#    pairs(adjust = "tukey")
-
-easy_tables(gen_idsupp_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_idsupp_model, 
+                title = "SO Support with All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_idsupp_model,
+                   title = "SO Support with All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1484,11 +1687,19 @@ check_correlations(
 gen_idsupp_modelc <- lm(gen_idsupp ~ rel_identity +
                        asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
-
-# car::Anova(gen_idsupp_modelc, type = "III")
-
-easy_tables(gen_idsupp_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_idsupp_modelc, 
+                title = "SO Support with All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_idsupp_modelc,
+                   title = "SO Support with All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 #### Family
 
@@ -1497,11 +1708,19 @@ easy_tables(gen_idsupp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_idsupp_model <- lm(fam_idsupp ~ rel_identity,
                       data = ea_data)
-
-# car::Anova(fam_idsupp_model, type = "III")
-
-easy_tables(fam_idsupp_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_idsupp_model, 
+                title = "SO Support with Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_idsupp_model,
+                   title = "SO Support with Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1515,23 +1734,39 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 fam_idsupp_modelc <- lm(fam_idsupp ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual,
+                       asian + black + latine + white_latine + other + plurisexual + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(fam_idsupp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(fam_idsupp_modelc, 
+                title = "SO Support with Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_idsupp_modelc,
+                   title = "SO Support with Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_idsupp_model <- lm(rel_idsupp ~ rel_identity,
                       data = ea_data)
+```
 
-# car::Anova(rel_idsupp_model, type = "III")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_idsupp_model, 
+                title = "SO Support with Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(rel_idsupp_model, "rel_identity")
+create_anova_table(rel_idsupp_model,
+                   title = "SO Support with Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1548,11 +1783,20 @@ check_correlations(
 rel_idsupp_modelc <- lm(rel_idsupp ~ rel_identity +
                        asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(rel_idsupp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(rel_idsupp_modelc, 
+                title = "SO Support with Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_idsupp_modelc,
+                   title = "SO Support with Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
@@ -1560,11 +1804,17 @@ easy_tables(rel_idsupp_modelc, "rel_identity")
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
 
-# parameters::equivalence_test(sm_idsupp_model)
-# emmeans(sm_idsupp_model, specs = "rel_identity") %>%
-#   pairs(adjust = "tukey")
+```
 
-easy_tables(sm_idsupp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_idsupp_model, 
+                title = "SO Support with SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_idsupp_model,
+                   title = "SO Support with SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1581,12 +1831,17 @@ check_correlations(
 sm_idsupp_modelc <- lm(sm_idsupp ~ rel_identity +
                        asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
+```
 
-# car::Anova(sm_idsupp_modelc, type = "III")
-# emmeans(sm_idsupp_modelc, specs = "rel_identity") %>%
-#    pairs(adjust = "tukey")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_idsupp_modelc, 
+                title = "SO Support with SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(sm_idsupp_modelc, "rel_identity")
+create_anova_table(sm_idsupp_modelc,
+                   title = "SO Support with SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### GEN SUPPORT
@@ -1598,11 +1853,19 @@ easy_tables(sm_idsupp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_comp_supp_model <- lm(gen_comp_supp ~ rel_identity,
                       data = ea_data) 
-
-# car::Anova(gen_comp_supp_model, type = "III")
-
-easy_tables(gen_comp_supp_model, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_comp_supp_model, 
+                title = "Social Support with All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_comp_supp_model,
+                   title = "Social Support with All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 ##### Control Model
 
@@ -1616,13 +1879,19 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 gen_comp_supp_modelc <- lm(gen_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + tgd + ciswoman + ageyear,
+                       asian + black + latine + white_latine + other + tgd + ciswoman + ageyear + pi_var + edcn + hsi,
                       data = ea_data)
+```
 
-gen_comp_supp_modelc %>%
-  coeftest(vcov = sandwich)
+###### Supplemental Table
+```{r}
+create_lm_table(gen_comp_supp_modelc, 
+                title = "Social Support with All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(gen_comp_supp_modelc, "rel_identity")
+create_anova_table(gen_comp_supp_modelc,
+                   title = "Social Support with All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
@@ -1632,9 +1901,18 @@ easy_tables(gen_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_comp_supp_model <- lm(fam_comp_supp ~ rel_identity,
                       data = ea_data)
-# car::Anova(fam_comp_supp_model, type = "III")
 
-easy_tables(fam_comp_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_comp_supp_model, 
+                title = "Social Support with Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_comp_supp_model,
+                   title = "Social Support with Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1649,21 +1927,38 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 fam_comp_supp_modelc <- lm(fam_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + tgd + ciswoman,
+                       asian + black + latine + white_latine + other + tgd + ciswoman + pi_var + edcn + hsi + ageyear,
                       data = ea_data)
-
-easy_tables(fam_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(fam_comp_supp_modelc, 
+                title = "Social Support with Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_comp_supp_modelc,
+                   title = "Social Support with Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 ##### Bivariate Model
 ```{r warning = FALSE, results = "asis"}
 rel_comp_supp_model <- lm(rel_comp_supp ~ rel_identity,
                       data = ea_data)
 
-# car::Anova(rel_comp_supp_model, type = "III")
+```
 
-easy_tables(rel_comp_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_comp_supp_model, 
+                title = "Social Support with Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_comp_supp_model,
+                   title = "Social Support with Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1678,27 +1973,39 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 rel_comp_supp_modelc <- lm(rel_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + tgd + ciswoman,
+                       asian + black + latine + white_latine + other + tgd + ciswoman + pi_var + edcn + hsi,
                       data = ea_data)
-
-# car::Anova(rel_comp_supp_modelc, type = "III")
-# emmeans(rel_comp_supp_modelc, specs = "rel_identity") %>%
-#   pairs(adjust = "tukey")
-
-easy_tables(rel_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(rel_comp_supp_modelc, 
+                title = "Social Support with Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_comp_supp_modelc,
+                   title = "Social Support with Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_model <- lm(sm_comp_supp ~ rel_identity,
                       data = ea_data)
+```
 
-# car::Anova(sm_comp_supp_model, type = "III")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_model, 
+                title = "Social Support with SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
 
-easy_tables(sm_comp_supp_model, "rel_identity")
+create_anova_table(sm_comp_supp_model,
+                   title = "Social Support with SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1713,10 +2020,19 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear + pi_var + edcn,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Social Support with SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Social Support with SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### RS SUPPORT
@@ -1728,8 +2044,17 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
-# car::Anova(gen_rel_supp_model, type = "III")
-easy_tables(gen_rel_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_rel_supp_model, 
+                title = "RS Support with All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_rel_supp_model,
+                   title = "RS Support with All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1746,9 +2071,19 @@ check_correlations(
 gen_rel_supp_modelc <- lm(gen_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ciswoman + tgd + pi_var + hsi + edcn,
                       data = ea_data)
-
-easy_tables(gen_rel_supp_modelc, "rel_identity")
 ```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_rel_supp_modelc, 
+                title = "RS Support with All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(gen_rel_supp_modelc,
+                   title = "RS Support with All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
 
 #### Family
 
@@ -1757,8 +2092,17 @@ easy_tables(gen_rel_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
-car::Anova(fam_rel_supp_model, type = "III")
-easy_tables(fam_rel_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(fam_rel_supp_model, 
+                title = "RS Support with Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_rel_supp_model,
+                   title = "RS Support with Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1775,23 +2119,37 @@ check_correlations(
 fam_rel_supp_modelc <- lm(fam_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
-
-
-emmeans(fam_rel_supp_modelc, specs = "rel_identity") %>%
-  pairs(adjust = "tukey")
-
-easy_tables(fam_rel_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(fam_rel_supp_modelc, 
+                title = "RS Support with Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(fam_rel_supp_modelc,
+                   title = "RS Support with Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
-car::Anova(rel_rel_supp_model, type = "III")
-easy_tables(rel_rel_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(rel_rel_supp_model, 
+                title = "RS Support with Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_rel_supp_model,
+                   title = "RS Support with Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1808,22 +2166,37 @@ check_correlations(
 rel_rel_supp_modelc <- lm(rel_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
-
-emmeans(rel_rel_supp_modelc, specs = "rel_identity") %>%
-  pairs(adjust= "tukey")
-
-easy_tables(rel_rel_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(rel_rel_supp_modelc, 
+                title = "RS Support with Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(rel_rel_supp_modelc,
+                   title = "RS Support with Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_rel_supp_model <- lm(sm_rel_supp ~ rel_identity,
                       data = ea_data)
-car::Anova(sm_rel_supp_model, type = "III")
-easy_tables(sm_rel_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_rel_supp_model, 
+                title = "RS Support with SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_rel_supp_model,
+                   title = "RS Support with SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1838,10 +2211,20 @@ check_correlations(
 
 ```{r warning = FALSE, results = "asis"}
 sm_rel_supp_modelc <- lm(sm_rel_supp ~ rel_identity +
-                       asian + black + latine + multi_re,
+                       asian + black + latine + white_latine + other + pi_var + edcn,
                       data = ea_data)
 
-easy_tables(sm_rel_supp_modelc, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_rel_supp_modelc, 
+                title = "RS Support with SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+
+create_anova_table(sm_rel_supp_modelc,
+                   title = "RS Support with SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ## SUPPLEMENTAL ANALYSES
@@ -1855,8 +2238,16 @@ easy_tables(sm_rel_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(gen_est_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_est_supp_model, 
+                title = "Esteem Support from All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(gen_est_supp_model,
+                   title = "Esteem Support from All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1864,28 +2255,41 @@ easy_tables(gen_est_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
+sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
+                       asian + black + latine + white_latine + other + plurisexual + ageyear + pi_var + edcn,
+                      data = ea_data)
 ```
 
-```{r warning = FALSE, results = "asis"}
-sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual + ageyear,
-                      data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Esteem Support from All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Esteem Support from All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
 
-#### Bivariate Model
+##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(fam_est_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(fam_est_supp_model, 
+                title = "Esteem Support from Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(fam_est_supp_model,
+                   title = "Esteem Support from Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1893,28 +2297,41 @@ easy_tables(fam_est_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual + ageyear,
+                       asian + black + latine + white_latine + other + plurisexual + ageyear + pi_var + edcn,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Esteem Support from Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Esteem Support from Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_est_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_est_supp_model, 
+                title = "Esteem Support from Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(rel_est_supp_model,
+                   title = "Esteem Support from Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1922,28 +2339,41 @@ easy_tables(rel_est_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Esteem Support from Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Esteem Support from Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(sm_est_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_est_supp_model, 
+                title = "Esteem Support from SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_est_supp_model,
+                   title = "Esteem Support from SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1951,17 +2381,22 @@ easy_tables(sm_est_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Esteem Support from SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Esteem Support from SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### Autonomy Support
@@ -1973,7 +2408,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
                       data = ea_data)
-easy_tables(gen_aut_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(gen_aut_supp_model, 
+                title = "Autonomy Support from All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(gen_aut_supp_model,
+                   title = "Autonomy Support from All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -1981,17 +2425,22 @@ easy_tables(gen_aut_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Autonomy Support from All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Autonomy Support from All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
@@ -2001,8 +2450,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(fam_aut_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(fam_aut_supp_model, 
+                title = "Autonomy Support from Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(fam_aut_supp_model,
+                   title = "Autonomy Support from Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2010,28 +2467,41 @@ easy_tables(fam_aut_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "sm_comp_supp"), # switch last one
+  focal_vars = c("former", "never", "sm_comp_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(sm_comp_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Autonomy Support from Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Autonomy Support from Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_aut_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_aut_supp_model, 
+                title = "Autonomy Support from Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(rel_aut_supp_model,
+                   title = "Autonomy Support from Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2039,27 +2509,41 @@ easy_tables(rel_aut_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Autonomy Support from Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Autonomy Support from Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
 
-##### Bivaraite Model
+#### SM 
+
+##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
                       data = ea_data)
-easy_tables(sm_aut_supp_model, "rel_identity")
+```
+
+###### Supplemental Table
+```{r}
+create_lm_table(sm_aut_supp_model, 
+                title = "Autonomy Support from SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_aut_supp_model,
+                   title = "Autonomy Support from SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2067,30 +2551,43 @@ easy_tables(sm_aut_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Autonomy Support from SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Autonomy Support from SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### Instrumental Support
 
 #### General
 
-##### Bivariate model
+##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(gen_int_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_int_supp_model, 
+                title = "Instrumental Support from All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(gen_int_supp_model,
+                   title = "Instrumental Support from All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2098,17 +2595,22 @@ easy_tables(gen_int_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Instrumental Support from All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Instrumental Support from All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
@@ -2118,8 +2620,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(fam_int_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(fam_int_supp_model, 
+                title = "Instrumental Support from Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(fam_int_supp_model,
+                   title = "Instrumental Support from Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2127,28 +2637,41 @@ easy_tables(fam_int_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Instrumental Support from Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Instrumental Support from Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_int_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_int_supp_model, 
+                title = "Instrumental Support from Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(rel_int_supp_model,
+                   title = "Instrumental Support from Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2156,28 +2679,41 @@ easy_tables(rel_int_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Instrumental Support from Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Instrumental Support from Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(sm_int_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_int_supp_model, 
+                title = "Instrumental Support from SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_int_supp_model,
+                   title = "Instrumental Support from SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2185,17 +2721,22 @@ easy_tables(sm_int_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Instrumental Support from SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Instrumental Support from SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### Informational Support
@@ -2207,8 +2748,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(gen_inf_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_inf_supp_model, 
+                title = "Informational Support from All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(gen_inf_supp_model,
+                   title = "Informational Support from All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2216,17 +2765,22 @@ easy_tables(gen_inf_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Informational Support from All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Informational Support from All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
@@ -2236,8 +2790,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(fam_inf_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(fam_inf_supp_model, 
+                title = "Informational Support from Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(fam_inf_supp_model,
+                   title = "Informational Support from Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2245,28 +2807,41 @@ easy_tables(fam_inf_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Informational Support from Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Informational Support from Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_inf_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_inf_supp_model, 
+                title = "Informational Support from Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(rel_inf_supp_model,
+                   title = "Informational Support from Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2274,28 +2849,41 @@ easy_tables(rel_inf_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Informational Support from Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Informational Support from Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(sm_inf_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_inf_supp_model, 
+                title = "Informational Support from SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_inf_supp_model,
+                   title = "Informational Support from SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2303,17 +2891,22 @@ easy_tables(sm_inf_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Informational Support from SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Informational Support from SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ### Emotional Support
@@ -2325,8 +2918,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(gen_emo_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(gen_emo_supp_model, 
+                title = "Emotional Support from All Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(gen_emo_supp_model,
+                   title = "Emotional Support from All Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2334,17 +2935,22 @@ easy_tables(gen_emo_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Emotional Support from All Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Emotional Support from All Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 #### Family
@@ -2354,8 +2960,16 @@ easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```{r warning = FALSE, results = "asis"}
 fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(fam_emo_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(fam_emo_supp_model, 
+                title = "Emotional Support from Family Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(fam_emo_supp_model,
+                   title = "Emotional Support from Family Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2363,28 +2977,41 @@ easy_tables(fam_emo_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### Religious Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Emotional Support from Family Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Emotional Support from Family Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### Religious 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(rel_emo_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(rel_emo_supp_model, 
+                title = "Emotional Support from Religious Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(rel_emo_supp_model,
+                   title = "Emotional Support from Religious Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2392,28 +3019,41 @@ easy_tables(rel_emo_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
-
-easy_tables(sm_comp_supp_modelc, "rel_identity")
 ```
 
-#### SM Contact
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Emotional Support from Religious Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Emotional Support from Religious Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
+```
+
+#### SM 
 
 ##### Bivariate Model
 
 ```{r warning = FALSE, results = "asis"}
 sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
                       data = ea_data)
+```
 
-easy_tables(sm_emo_supp_model, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_emo_supp_model, 
+                title = "Emotional Support from SM Alters: Bivariate Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_emo_supp_model,
+                   title = "Emotional Support from SM Alters: Bivariate Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 ##### Control Model
@@ -2421,15 +3061,20 @@ easy_tables(sm_emo_supp_model, "rel_identity")
 ```{r}
 check_correlations(
   data = ea_data,
-  focal_vars = c("former", "never", "rel_aut_supp"), # switch last one
+  focal_vars = c("former", "never", "rel_aut_supp"),
   demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
 )
-```
-
-```{r warning = FALSE, results = "asis"}
 sm_comp_supp_modelc <- lm(rel_aut_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ageyear,
                       data = ea_data)
+```
 
-easy_tables(sm_comp_supp_modelc, "rel_identity")
+###### Supplemental Table
+```{r}
+create_lm_table(sm_comp_supp_modelc, 
+                title = "Emotional Support from SM Alters: Control Model",
+                docx_path = here("tables", "supp_lm_tables.docx"))
+create_anova_table(sm_comp_supp_modelc,
+                   title = "Emotional Support from SM Alters: Control Model",
+                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```

@@ -5,6 +5,7 @@ screen/
 _book/
 _output/
 archives/
+presentation/
 
 import_data.R
 import_sav_data.R
