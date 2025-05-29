@@ -34,7 +34,7 @@ create_lm_table <- function(model, title = NULL, docx_path = "master_tables.docx
     ft <- flextable::add_header_lines(ft, values = title)
   }
   
-  print(ft) # Show in RStudio
+  ft # Show in RStudio
   
   # Output to Word document
   if (!file.exists(docx_path)) {
@@ -47,5 +47,5 @@ create_lm_table <- function(model, title = NULL, docx_path = "master_tables.docx
   
   print(doc, target = docx_path)
   
-  invisible(ft)
+  ft
 }

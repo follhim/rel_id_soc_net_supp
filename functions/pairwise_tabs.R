@@ -58,7 +58,7 @@ create_pairwise_table <- function(model, specs, method = "tukey", digits = 2,
     ft <- flextable::add_header_lines(ft, values = title)
   }
   
-  print(ft) # Show table in RStudio
+  ft # Show table in RStudio
   
   # Output to Word document
   if (!file.exists(docx_path)) {
@@ -70,5 +70,5 @@ create_pairwise_table <- function(model, specs, method = "tukey", digits = 2,
   doc <- officer::body_add_par(doc, " ") # Blank line
   
   print(doc, target = docx_path)
-  invisible(ft)
+  ft
 }
