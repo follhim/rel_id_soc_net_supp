@@ -24,7 +24,7 @@ Analyses are not final. This file is `NOT` to be shared with public.
 ## Package
 
 ```{r warning = FALSE}
-pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car, sandwich)
+pacman::p_load(tidyverse, here, emmeans, egor, haven, gtsummary, car, marginaleffects, patchwork)
 source(here("functions", "covariate.R"))
 ```
 
@@ -800,6 +800,7 @@ data_density$.egoID <- as.numeric(data_density$.egoID)
 data_density$density <- as.numeric(data_density$density)
 
 ea_data <- left_join(ea_data, data_density, by = ".egoID")
+saveRDS(ea_data, file = here("data", "ea_data_053025.Rds"))
 ```
 
 # Descriptives
@@ -974,8 +975,6 @@ source(here("functions", "covariate.R"))
 ```
 
 
-This is a convenient function that helps us present our pairwise results with `Cohen's d`, and in a tabular format.
-
 ## Generalized Linear Models
 
 ### Family Proportion
@@ -983,7 +982,7 @@ This is a convenient function that helps us present our pairwise results with `C
 #### Bivariate
 
 ```{r warning = FALSE}
-fam_prop_glm <- glm(fam_prop ~ rel_identity,
+fam_prop_glm <- glm(fam_prop ~ rel_identity - 1,
                     data = ea_data,
                     family = binomial(link = "logit"))
 
@@ -995,11 +994,14 @@ Anova(fam_prop_glm, type = "III", test = "LR") %>%
 parameters::equivalence_test(fam_prop_glm)
 ```
 
+##### Pairwise Test
 ```{r}
 # effect size
 emmeans(fam_prop_glm, specs = "rel_identity") |>
-  pairs(adjust = "tukey")
+  pairs(adjust = "bonferroni")
 ```
+
+As you can tell in the code here, this is using a bonferroni adjustment. 
 
 ##### ANOVA
 ```{r}
@@ -1035,6 +1037,7 @@ fam_prop_glmc <- glm(fam_prop ~ rel_identity +
                     data = ea_data,
                     family = binomial(link = "logit"))
 
+
 jtools::summ(fam_prop_glmc, digits = 3, scale = T)
 Anova(fam_prop_glmc, type = "III", test = "LR") %>%
   round(digits = 3) %>%
@@ -1047,7 +1050,7 @@ parameters::equivalence_test(fam_prop_glmc)
 
 # effect size
 emmeans(fam_prop_glmc, specs = "rel_identity") |>
-  pairs(adjust = "tukey")
+  pairs(adjust = "bonferroni")
 ```
 
 #### Supplemental Table
@@ -1175,6 +1178,97 @@ sm_prop_supp_tab %>%
   gt::gtsave(filename = here("tables", "s4c_table.docx"))
 ```
 
+### Figures
+```{r}
+layered_data <- bind_rows(
+  bind_rows(
+    predictions(fam_prop_glm, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Family\nProportion"),
+    
+    predictions(rel_prop_glm, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Religious\nProportion"),
+    
+    predictions(sm_prop_glm, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Social Media\nProportion")
+  ) %>% mutate(model_type = "Bivariate"),
+  
+  bind_rows(
+    predictions(fam_prop_glmc, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Family\nProportion"),
+    
+    predictions(rel_prop_glmc, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Religious\nProportion"),
+    
+    predictions(sm_prop_glmc, by = "rel_identity") %>%
+      as.data.frame() %>%
+      mutate(outcome = "Social Media\nProportion")
+  ) %>% mutate(model_type = "Control")
+)
+
+# Create a combined grouping variable for precise positioning
+layered_data <- layered_data %>%
+  mutate(
+    combined_group = paste(outcome, model_type, rel_identity, sep = "_"),
+    # Create manual x positions that account for both outcome and model type
+    outcome_num = as.numeric(factor(outcome)),
+    rel_num = as.numeric(factor(rel_identity)),
+    # Calculate exact positions manually
+    x_position = case_when(
+      model_type == "Bivariate" & rel_identity == "Current" ~ outcome_num - 0.25,
+      model_type == "Bivariate" & rel_identity == "Former" ~ outcome_num - 0.15,
+      model_type == "Bivariate" & rel_identity == "Never" ~ outcome_num - 0.05,
+      model_type == "Control" & rel_identity == "Current" ~ outcome_num + 0.05,
+      model_type == "Control" & rel_identity == "Former" ~ outcome_num + 0.15,
+      model_type == "Control" & rel_identity == "Never" ~ outcome_num + 0.25
+    )
+  )
+
+ggplot(layered_data, aes(x = x_position, y = estimate, fill = rel_identity)) +
+  # Bivariate bars
+  geom_col(data = filter(layered_data, model_type == "Bivariate"),
+           aes(alpha = "Bivariate"),
+           width = 0.08,
+           colour = "black") +  # Added black outline
+  # Control bars  
+  geom_col_pattern(data = filter(layered_data, model_type == "Control"),
+                   aes(alpha = "Control"),
+                   pattern = 'stripe',
+                   pattern_density = 0.4,
+                   width = 0.08,
+                   colour = "black") +  # Changed from NA to "black"
+  # Bivariate error bars
+  geom_errorbar(data = filter(layered_data, model_type == "Bivariate"),
+                aes(ymin = conf.low, ymax = conf.high), 
+                width = 0.03, color = "black") +
+  # Control error bars
+  geom_errorbar(data = filter(layered_data, model_type == "Control"),
+                aes(ymin = conf.low, ymax = conf.high), 
+                width = 0.03, color = "black") +
+  
+  scale_x_continuous(breaks = 1:3, 
+                     labels = c("Family\nProportion", "Religious\nProportion", "Social Media\nProportion")) +
+  scale_alpha_manual(values = c("Bivariate" = 1, "Control" = 1),
+                     name = "Model Type") +
+  scale_fill_manual(values = c("Current" = "#1f77b4", 
+                               "Former" = "#ff7f0e", 
+                               "Never" = "#2ca02c")) +
+  guides(fill = guide_legend(override.aes = list(pattern = "none"))) +
+  labs(title = expression(bold("Figure 1") ~ "Network Composition by Religious Identity"),
+       x = "Outcome",
+       y = "Proportion",
+       fill = "Religious Identity") +
+  theme_minimal() +
+  ylim(0, 1) +
+  coord_fixed(ratio = 3)
+```
+
+
+
 ## ANCOVA Models
 
 ```{r}
@@ -1222,10 +1316,20 @@ check_correlations(
 )
 ```
 
+###### Supplemental
+
 ```{r warning = FALSE, results = "asis"}
 density_modelc <- lm(density ~ rel_identity +
                       asian + black + latine + white_latine + other + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
                       data = ea_data)
+
+plot_predictions(density_model, by = "rel_identity") +
+  ylim(0, NA) + 
+  labs(title = "Bivariate") +
+  
+plot_predictions(density_modelc, by = "rel_identity") +
+  ylim(0, NA) +
+  labs(title = "Control")
 
 create_pairwise_table(
   density_modelc, 
@@ -1407,7 +1511,10 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results = "asis"}
+```{r}
+#| warning: FALSE
+#| results: asis
+
 rel_cont_modelc <- lm(rel_cont ~ rel_identity +
                         asian + black + latine + white_latine + other + pi_var + edcn,
                       data = ea_data)
@@ -1456,6 +1563,7 @@ create_lm_table(sm_cont_model,
 create_anova_table(sm_cont_model,
                    title = "Contact with SM Alters: Bivariate Model",
                    docx_path = here("tables", "supp_aov_tables.docx"))
+
 ```
 
 ##### Control Model
@@ -1480,6 +1588,7 @@ create_pairwise_table(
   docx_path = here("tables", "pairwise_tables.docx")
 )
 ```
+
 
 ###### Supplemental Table
 ```{r}
@@ -1531,17 +1640,16 @@ check_correlations(
 )
 ```
 
-```{r warning = FALSE, results = "asis"}
-gen_out_modelc <- lm(gen_out ~ rel_identity +
-                       asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
-                      data = ea_data)
+```{r}
+gen_out_modelc <- lm(gen_out ~ rel_identity + 
+                       asian + black + latine + white_latine + other +
+                       plurisexual + tgd + ciswoman + pi_var + edcn + hsi,
+                     data = ea_data)
 
-create_pairwise_table(
-  gen_out_modelc, 
-  specs = "rel_identity", 
-  title = "Control Pairwise Comparison: Outness with All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
+create_pairwise_table(gen_out_modelc,
+                      specs = "rel_identity", 
+                      title = "test",
+                      docx_path = here("tables", "pairwise_tables.docx"))
 ```
 
 ###### Supplemental Table
@@ -2888,3 +2996,11 @@ create_anova_table(sm_emo_supp_model,
                    title = "Emotional Support from SM Alters: Bivariate Model",
                    docx_path = here("tables", "supp_aov_tables.docx"))
 ```
+
+# Software References
+```{r}
+softbib::softbib(
+  output = "software_references.pdf"
+)
+```
+

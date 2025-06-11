@@ -1,0 +1,220 @@
+---
+title: "problem_solve"
+format: 
+  html: 
+    embed-resources: true
+    toc: true
+    toc-depth: 6
+    code-fold: true
+    code-summary: "Show the code"
+    execute:
+      results: asis
+editor_options: 
+  chunk_output_type: console
+---
+
+# Preparation 
+## Packages
+```{r}
+pacman::p_load(tidyverse, haven, emmeans, here, car)
+```
+
+## Import Data
+```{r}
+ea_data <- readRDS(file = here("data", "ea_data_053025.Rds"))
+```
+
+## Custom Functions
+```{r}
+source(here("functions", "covariate.R"))
+```
+
+
+# Analyses
+
+## Family Proportion
+
+### Bivariate
+
+```{r warning = FALSE}
+fam_prop_glm <- glm(fam_prop ~ rel_identity,
+                    data = ea_data,
+                    family = binomial(link = "logit"))
+```
+
+#### Regression Results
+```{r}
+jtools::summ(fam_prop_glm, digits = 3, scale = T)
+```
+
+#### LR Chisq Test
+```{r}
+Anova(fam_prop_glm, type = "III", test = "LR") %>%
+  round(digits = 3)
+```
+
+#### Pairwise Test
+
+:::callout-important
+So turns, out that the pairwise tests have been `z-tests` this entire time. So I think we're pretty good. 
+
+As you will see below, the tukey adjustment does nothing to change the estimate or SE, rather it seems to truly only adjust the `p.value`. Thus, I think we can proceed with either Tukey or Bonferroni.
+:::
+
+##### Tukey
+```{r}
+emmeans(fam_prop_glm, specs = "rel_identity") |>
+  pairs(adjust = "tukey")
+```
+
+##### Bonferroni
+```{r}
+# effect size
+emmeans(fam_prop_glm, specs = "rel_identity") |>
+  pairs(adjust = "bonferroni")
+```
+
+:::callout-note
+Please see the figure below. For visual comparison.
+:::
+
+```{r}
+library(marginaleffects)
+plot_predictions(fam_prop_glm, by = "rel_identity") +
+  ylim(0, NA)
+```
+
+:::callout-note
+Regardless the pairwise tests and this plot show that there is not difference. 
+:::
+
+##### ANOVA
+```{r}
+aov_fam_prop <- lm(fam_prop ~ rel_identity,
+                    data = ea_data)
+
+emmeans(aov_fam_prop, specs = "rel_identity") %>%
+  pairs(adjust = "tukey")
+```
+
+:::callout-note
+From our previous email, you can see here I tried an ANOVA approach. The results here are interesting in that they seem to produce different results. 
+
+You can also tell here that this is a `t-test` **NOT** a `z-test`. 
+:::
+
+```{r}
+plot_predictions(aov_fam_prop, by = "rel_identity") + 
+  ylim(0 , NA)
+```
+
+:::callout-note
+In this ANOVA model, results seem to suggest there is a greater difference between pairs. See figure below comparing the pairwise difference between GLM and ANOVA models. 
+:::
+
+```{r}
+library(patchwork)
+
+plot_predictions(fam_prop_glm, by = "rel_identity") + 
+  ylim(0 , NA) +
+  labs(title = "GLM Model") + 
+plot_predictions(aov_fam_prop, by = "rel_identity") + 
+  ylim(0 , NA) +
+  labs(title = "ANOVA Model")
+```
+
+:::callout-note
+The plot above made me wonder about what else could be going inside the models. So I tried to look deeper in to the models.
+:::
+
+```{r}
+library(performance)
+check_model(fam_prop_glm)
+```
+
+:::callout-note
+The plot above would suggest the GLM model does a fine job of handling the proportional data. The plot below would suggest that ANOVA does **not** do a good job of handling the proportional nature of the data. 
+
+You can also tell, that things are really large (i.e., scientific notation), which may further suggest why ANOVA results are not reliable. 
+:::
+
+```{r}
+check_model(aov_fam_prop)
+```
+
+:::callout-note
+In case you were curious, I also plotted more information about `rel_identity` and `fam_prop` just to visually confirm our previous findings. 
+
+**Please note**: I added a `geom_jitter` which makes points artificially scattered out so that we can get a greater visual of the data. Without this all points would be in one column.
+:::
+
+```{r}
+ggplot(subset(ea_data, !is.na(rel_identity)), aes(rel_identity, fam_prop)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, height = 0.02, alpha = 0.3) +
+  labs(title = "Box Plot") + 
+ggplot(subset(ea_data, !is.na(rel_identity)), aes(rel_identity, fam_prop)) +
+  geom_violin() +
+  geom_boxplot(width = 0.1) +
+  labs(title = "Violin Plot")
+
+ggplot(subset(ea_data, !is.na(rel_identity)), aes(fam_prop, fill = rel_identity)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Density Plot")
+
+
+ggplot(ea_data, aes(fam_prop)) +
+  geom_bar() +
+  labs(title = "Distribution of Family Proportion")
+```
+
+#### Equivalence Test
+```{r}
+emmeans(fam_prop_glm, specs = "rel_identity") %>%
+  pairs() %>%
+  test(delta = 0.18, side = "equivalence", adjust = "none")
+```
+
+### Control Model
+
+#### Check Covariates
+```{r}
+check_correlations(
+  data = ea_data,
+  focal_vars = c("former", "never", "fam_prop"),
+  demo_vars = c("ageyear", "asian", "black", "latine", "white_latine", "other", "plurisexual", "ciswoman", "tgd", "edcn", "hsi", "pi_var")
+) %>%
+  print(n = 50)
+```
+
+#### Regression Results
+```{r warning = FALSE}
+fam_prop_glmc <- glm(fam_prop ~ rel_identity +
+                    ageyear + asian + black + latine + white_latine + other + ciswoman + tgd + pi_var + edcn + hsi, # control
+                    data = ea_data,
+                    family = binomial(link = "logit"))
+
+jtools::summ(fam_prop_glmc, digits = 3, scale = T)
+```
+
+#### LR Chisq Test
+```{r}
+Anova(fam_prop_glmc, type = "III", test = "LR") %>%
+  round(digits = 3) 
+```
+
+#### Pairwise Tests
+```{r}
+emmeans(fam_prop_glmc, specs = "rel_identity") |>
+  pairs(adjust = "tukey")
+```
+
+:::callout-note
+As you can tell here, this is also a `z-test`. Below is using Bonferroni correction. Both are the same, only p-values are different. 
+:::
+
+```{r}
+emmeans(fam_prop_glmc, specs = "rel_identity") |>
+  pairs(adjust = "bonferroni")
+```
+
