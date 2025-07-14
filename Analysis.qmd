@@ -106,6 +106,13 @@ data$latine <- ifelse(data$race == "Latine Non-White", 1, 0)
 data$white <- ifelse(data$race == "White Non-Latine", 1, 0)
 data$white_latine <- ifelse(data$race == "White Latine", 1, 0)
 data$other <- ifelse(data$race == "Multiracial/ethnic" | data$race == "MENA", 1, 0)
+
+
+data <- data %>%
+  mutate(race_six = case_when(
+    race == "Multiracial/ethnic" | race == "MENA" ~ "Other REI",
+    TRUE ~ race  # This keeps the original value for all other cases
+  ))
 ```
 
 ### Gender
@@ -407,13 +414,15 @@ data$never <- ifelse(data$rel_identity == "Never", 1, 0)
 
 ```{r}
 dem_data <- data %>%
-  select(rel_identity, ageyear, edcn, pi, race, sexid, gi, hsi)
+  select(rel_identity, ageyear, edcn, pi, race, sexid, gi, hsi) %>%
+  filter(!is.na(rel_identity))
 
 dem_data <- dem_data %>%
   # Convert the haven_labelled columns to factors
   mutate(across(c(edcn, pi, gi, hsi), haven::as_factor)) %>%
   # Handle missing values in rel_identity by converting NA to a factor level
   mutate(rel_identity = forcats::fct_na_value_to_level(rel_identity, "Missing"))
+
 
 
 # Create the summary table
@@ -442,19 +451,9 @@ dem_table |>
   gt::gtsave(filename = here("tables", "demo_table.docx"))
 ```
 
-### Religious Identity
+### By Religious Identity
 
 ```{r}
-dem_data <- data %>%
-  select(rel_identity, ageyear, edcn, pi, race, sexid, gi, hsi)
-
-dem_data <- dem_data %>%
-  # Convert the haven_labelled columns to factors
-  mutate(across(c(edcn, pi, gi, hsi), haven::as_factor)) %>%
-  # Handle missing values in rel_identity by converting NA to a factor level
-  mutate(rel_identity = forcats::fct_na_value_to_level(rel_identity, "Missing"))
-
-
 # Create the summary table
 dem_table <- gtsummary::tbl_summary(
   dem_data,
@@ -539,8 +538,8 @@ data_text <- data_text |>
 #                       max.alters = 10, # Number of maximum alters that were named by participants
 #                       aa.first.var = "ap1_2") # Name of first alter-alter variable
 # 
-# saveRDS(ego_object, here("egor_object", "egor_051525.rds"))
-ego_object <- readRDS(file = here("egor_object", "egor_051525.rds"))
+# saveRDS(ego_object, here("egor_object", "egor_062725.rds"))
+ego_object <- readRDS(file = here("egor_object", "egor_062725.rds"))
 
 ego_object <- ego_object |> 
   activate(aatie) |> 
@@ -848,63 +847,6 @@ saveRDS(ea_data, file = here("data", "ea_data_061625.Rds"))
 ea_data <- readRDS(file = here("data", "ea_data_061625.Rds"))
 ```
 
-# Figures
-## Network Density
-```{r}
-#| echo: FALSE
-source(here("functions", "egor_cust_fun.R"))
-ego_object$alter$alt_rel_factor <- as_factor(ego_object$alter$alt_rel_)
-
-ego_object$alter$alt_rel_factor_clean <- case_when(
-  ego_object$alter$alt_rel_factor == "In-Law (i.e., the family members of someone that you are married to)" ~ "In-Law",
-  ego_object$alter$alt_rel_factor == "Romantic or dating partner with whom you do not live" ~ "Romantic Partner",
-  ego_object$alter$alt_rel_factor == "Romantic or dating partner with who you live but are not married to" ~ "Romantic Partner",
-  TRUE ~ ego_object$alter$alt_rel_factor  # Keep all other labels as they are
-)
-
-# Check the new distribution
-table(ego_object$alter$alt_rel_factor_clean)
-```
-
-```{r}
-# print(ego_object[["ego"]][ego_object[["ego"]][["rel_identity"]] == "Never", ".egoID"], n = 20)
-plot_ego_graph(x = ego_object,
-          ego_no = 12,
-          x_dim = 1,
-          y_dim = 1,
-          vertex_label_var = "alt_rel_factor_clean",           # Use "name" variable
-          include_ego = TRUE,
-          vertex_zoom = 3.5,
-          edge_zoom = 1,
-          font_size = 1,
-          main = "Ego Network of Current Religious Sexual Minority",
-          edge.curved = FALSE)  
-
-plot_ego_graph(x = ego_object,
-          ego_no = 15,
-          x_dim = 1,
-          y_dim = 1,
-          vertex_label_var = "alt_rel_factor_clean",           # Use "name" variable
-          include_ego = TRUE,
-          vertex_zoom = 3.5,
-          edge_zoom = 1,
-          font_size = 1,
-          main = "Ego Network of Former Religious Sexual Minority",
-          edge.curved = FALSE)   
-
-plot_ego_graph(x = ego_object,
-          ego_no = 73,
-          x_dim = 1,
-          y_dim = 1,
-          vertex_label_var = "alt_rel_factor_clean",           # Use "name" variable
-          include_ego = TRUE,
-          vertex_zoom = 3.5,
-          edge_zoom = 1,
-          font_size = 1,
-          main = "Ego Network of Never Religious Sexual Minority",
-          edge.curved = FALSE) 
-```
-
 
 # Descriptives
 
@@ -1051,26 +993,160 @@ tbl_summary(ea_data,
             ))
 ```
 
+## Alter Demographics
+```{r}
+alter_data <- alter_data %>%
+  mutate(
+    # Family relationship variable
+    fam_rel = case_when(
+      alt_rel_ %in% c(1, 2, 3, 4, 10, 11, 14) ~ "Family",
+      !is.na(alt_rel_) ~ "Non-Family",
+      TRUE ~ NA_character_
+    ),
+    
+    # Religious variable  
+    rel_cat = case_when(
+      rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                    alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                    alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                    alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                    alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) > 0 ~ "Religious",
+      rowSums(cbind(alt_rsi_.2, alt_rsi_.3, alt_rsi_.4, alt_rsi_.5, 
+                    alt_rsi_.6, alt_rsi_.7, alt_rsi_.8, alt_rsi_.9, 
+                    alt_rsi_.10, alt_rsi_.11, alt_rsi_.12, alt_rsi_.13, 
+                    alt_rsi_.14, alt_rsi_.15, alt_rsi_.18, alt_rsi_.20, 
+                    alt_rsi_.22, alt_rsi_.23), na.rm = TRUE) == 0 ~ "Non-Religious",
+      TRUE ~ NA_character_
+    ),
+    
+    # Sexual minority variable
+    sm_cat = case_when(
+      alt_si_.4 != 1 ~ "Sexual Minority",
+      alt_si_.4 == 1 ~ "Non-Sexual Minority", 
+      TRUE ~ NA_character_
+    )
+  )
+
+tbl_summary(alter_data,
+            include = c(alt_age_, 
+              rel_cat,
+              sm_cat,
+              alt_rei_,
+              alt_rei_.1:alt_rei_.10,
+              alt_gi_),
+            missing = "no",
+            statistic = list(
+              all_continuous() ~ "{mean} ({sd})",
+              all_categorical() ~ "{n} ({p}%)"
+            ),
+            type = list(alt_age_ ~ "continuous"),
+            digits = list(
+              all_continuous() ~ 2,
+              all_categorical() ~ c(0, 2)
+            ),
+            label = list(
+              alt_age_ ~ "Age", 
+              rel_cat ~ "Religious Individuals",
+              sm_cat ~ "Sexual Minority Status",
+              alt_rei_ ~ "White",
+              alt_rei_.1 ~ "Black",
+              alt_rei_.2 ~ "Asian",
+              alt_rei_.3 ~ "Pacific Islander",
+              alt_rei_.4 ~ "Isdigenous/Native American, American Indian, or Alaska Native",
+              alt_rei_.5 ~ "Native Hawaiian",
+              alt_rei_.6 ~ "Middle Eastern, Southwest/Central Asian, North African",
+              alt_rei_.7 ~ "Hispanic/Latine",
+              alt_rei_.8 ~ "Multiracial",
+              alt_rei_.9 ~ "Another racial identity",
+              alt_rei_.10 ~ "Unsure",
+              alt_gi_ ~ "Gender Identity"
+            )) %>%
+  as_gt() %>%
+  gt::gtsave(filename = "alter_dem.docx", path = here("tables"))
+```
+
+
 ## Recode Variables
 
 ```{r}
 ea_data$pi_var <- as.numeric(ea_data$pi)
 ```
 
+:::callout-note
+`pi` was erroneously being treated as 3.14... variable, and thus was updated to remove this issue. 
+:::
+
 ## Correlation Table
 
 ```{r, echo=FALSE, message=FALSE}
 source(here("functions", "apacortables.R"))
 ea_data %>%
-  select(former, never, ageyear, edcn, hsi, pi_var,
+  select(ageyear, edcn, hsi, pi_var,
          fam_prop, rel_prop, sm_prop, 
-         density, gen_cont, gen_out,
-         gen_comp_supp, gen_idsupp, gen_rel_supp) %>%
-  enhanced_cor_table(filename = here("tables", "cor_table.docx"),
+         density, 
+         gen_cont, fam_cont, rel_cont, sm_cont,
+         gen_out, fam_out, rel_out, sm_out,
+         gen_comp_supp, fam_comp_supp, rel_comp_supp, sm_comp_supp,
+         gen_idsupp, fam_idsupp, rel_idsupp, sm_idsupp,
+         gen_rel_supp, fam_rel_supp, rel_rel_supp, sm_rel_supp) %>%
+  enhanced_cor_table(filename = here("tables", "cor_table.xlsx"),
                            show.conf.interval = F,
                            show.pvalue = F,
                      shift.descriptives = T)
 ```
+
+## ANOVA Table (Rel Id)
+```{r}
+source(here("functions", "anova_multiple.R"))
+con_covariates <- c("ageyear", "edcn", "hsi", "pi_var")
+
+perform_multiple_anovas(data = ea_data,
+                        outcome_vars = con_covariates,
+                        predictor = "rel_identity") %>%
+  gt::gt() %>%
+  gt::tab_header("Religious Identity and Continuous Covariates")
+
+create_excel_anova_table(
+  data = ea_data,
+  predictor_vars = "rel_identity",
+  outcome_vars = con_covariates,
+  filename = here("tables", "rel_id_cov.xlsx"),
+  alpha = 0.05
+)
+```
+
+## ANOVA Table (Outcome)
+```{r}
+predictor_variables <- c("race_six", "plurisexual", "gender")
+outcome_variables <- c("fam_prop", "rel_prop", "sm_prop", "density", 
+         "gen_cont", "fam_cont", "rel_cont", "sm_cont",
+         "gen_out", "fam_out", "rel_out", "sm_out",
+         "gen_comp_supp", "fam_comp_supp", "rel_comp_supp", "sm_comp_supp",
+         "gen_idsupp", "fam_idsupp", "rel_idsupp", "sm_idsupp",
+         "gen_rel_supp", "fam_rel_supp", "rel_rel_supp", "sm_rel_supp")  # Replace with your actual outcome variables
+
+create_excel_anova_table(
+  data = ea_data,
+  predictor_vars = predictor_variables,
+  outcome_vars = outcome_variables,
+  filename = here("tables", "anova_total_cov.xlsx"),
+  alpha = 0.05
+)
+```
+
+## Chisq Table
+```{r}
+cat_covariates <- c("race_six", "plurisexual", "gender")
+
+results <- create_excel_chisq_table(
+  data = ea_data,
+  predictor_var = "rel_identity",
+  outcome_vars = cat_covariates,
+  filename = here("tables", "religious_identity_chisq_results.xlsx"),
+  alpha = 0.05
+)
+```
+
 
 # Analysis
 
@@ -1084,7 +1160,7 @@ source(here("functions", "covariate.R"))
 
 ### Family Proportion
 
-#### Bivariate
+
 
 ```{r warning = FALSE}
 fam_prop_glm <- glm(fam_prop ~ rel_identity,
@@ -1130,6 +1206,10 @@ fam_prop_glmc <- glm(fam_prop ~ rel_identity +
                     family = binomial(link = "logit"))
 
 
+fam_prop_glmc %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
+
 jtools::summ(fam_prop_glmc, digits = 3, scale = T)
 
 Anova(fam_prop_glmc, type = "III", test = "LR") %>%
@@ -1158,6 +1238,9 @@ emmeans(fam_prop_glmc, specs = "rel_identity", type = "response") |>
 rel_prop_glm <- glm(rel_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
+
+rel_prop_glm %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 jtools::summ(rel_prop_glm, digits = 3)
 Anova(rel_prop_glm, type = "III", test = "LR")
@@ -1192,6 +1275,9 @@ rel_prop_glmc <- glm(rel_prop ~ rel_identity +
                     data = ea_data,
                     family = binomial(link = "logit"))
 
+rel_prop_glmc %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 jtools::summ(rel_prop_glmc, digits = 3)
 Anova(rel_prop_glmc, type = "III", test = "LR")
 ```
@@ -1217,6 +1303,9 @@ emmeans(rel_prop_glmc, specs = "rel_identity", type = "response") |>
 sm_prop_glm <- glm(sm_prop ~ rel_identity,
                     data = ea_data,
                     family = binomial(link = "logit"))
+
+sm_prop_glm %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 jtools::summ(sm_prop_glm, digits = 3)
 
@@ -1254,6 +1343,9 @@ sm_prop_glmc <- glm(sm_prop ~ rel_identity +
 
 jtools::summ(sm_prop_glmc, digits = 3)
 Anova(sm_prop_glmc, type = "III", test = "LR")
+
+sm_prop_glmc %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 ```
 
 ##### Marginal Means
@@ -1272,86 +1364,45 @@ emmeans(sm_prop_glmc, specs = "rel_identity", type = "response") |>
 ### Figures
 
 ```{r}
-layered_data <- bind_rows(
-  bind_rows(
-    predictions(fam_prop_glm, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Family\nProportion"),
-    
-    predictions(rel_prop_glm, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Religious\nProportion"),
-    
-    predictions(sm_prop_glm, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Social Media\nProportion")
-  ) %>% mutate(model_type = "Bivariate"),
+# Create data with only bivariate models
+bivariate_data <- bind_rows(
+  predictions(fam_prop_glm, by = "rel_identity") %>%
+    as.data.frame() %>%
+    mutate(outcome = "Family Alters"),
   
-  bind_rows(
-    predictions(fam_prop_glmc, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Family\nProportion"),
-    
-    predictions(rel_prop_glmc, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Religious\nProportion"),
-    
-    predictions(sm_prop_glmc, by = "rel_identity") %>%
-      as.data.frame() %>%
-      mutate(outcome = "Social Media\nProportion")
-  ) %>% mutate(model_type = "Control")
+  predictions(rel_prop_glm, by = "rel_identity") %>%
+    as.data.frame() %>%
+    mutate(outcome = "Religious Alters"),
+  
+  predictions(sm_prop_glm, by = "rel_identity") %>%
+    as.data.frame() %>%
+    mutate(outcome = "Sexual Minority Alters")
 )
 
-# Create a combined grouping variable for precise positioning
-layered_data <- layered_data %>%
+# Create positioning variables
+bivariate_data <- bivariate_data %>%
   mutate(
-    combined_group = paste(outcome, model_type, rel_identity, sep = "_"),
-    # Create manual x positions that account for both outcome and model type
     outcome_num = as.numeric(factor(outcome)),
     rel_num = as.numeric(factor(rel_identity)),
-    # Calculate exact positions manually
+    # Simpler positioning since we only have one set of bars
     x_position = case_when(
-      model_type == "Bivariate" & rel_identity == "Current" ~ outcome_num - 0.25,
-      model_type == "Bivariate" & rel_identity == "Former" ~ outcome_num - 0.15,
-      model_type == "Bivariate" & rel_identity == "Never" ~ outcome_num - 0.05,
-      model_type == "Control" & rel_identity == "Current" ~ outcome_num + 0.05,
-      model_type == "Control" & rel_identity == "Former" ~ outcome_num + 0.15,
-      model_type == "Control" & rel_identity == "Never" ~ outcome_num + 0.25
+      rel_identity == "Current" ~ outcome_num - 0.2,
+      rel_identity == "Former" ~ outcome_num,
+      rel_identity == "Never" ~ outcome_num + 0.2
     )
   )
 
-ggplot(layered_data, aes(x = x_position, y = estimate, fill = rel_identity)) +
-  # Bivariate bars
-  geom_col(data = filter(layered_data, model_type == "Bivariate"),
-           aes(alpha = "Bivariate"),
-           width = 0.08,
-           colour = "black") +  # Added black outline
-  # Control bars  
-  geom_col_pattern(data = filter(layered_data, model_type == "Control"),
-                   aes(alpha = "Control"),
-                   pattern = 'stripe',
-                   pattern_density = 0.4,
-                   width = 0.08,
-                   colour = "black") +  # Changed from NA to "black"
-  # Bivariate error bars
-  geom_errorbar(data = filter(layered_data, model_type == "Bivariate"),
-                aes(ymin = conf.low, ymax = conf.high), 
-                width = 0.03, color = "black") +
-  # Control error bars
-  geom_errorbar(data = filter(layered_data, model_type == "Control"),
-                aes(ymin = conf.low, ymax = conf.high), 
-                width = 0.03, color = "black") +
+ggplot(bivariate_data, aes(x = x_position, y = estimate, fill = rel_identity)) +
+  geom_col(width = 0.15, colour = "black") +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), 
+                width = 0.05, color = "black") +
   
   scale_x_continuous(breaks = 1:3, 
-                     labels = c("Family\nProportion", "Religious\nProportion", "Social Media\nProportion")) +
-  scale_alpha_manual(values = c("Bivariate" = 1, "Control" = 1),
-                     name = "Model Type") +
+                     labels = c("Family Alters", "Religious Alters", "Sexual Minority Alters")) +
   scale_fill_manual(values = c("Current" = "#1f77b4", 
                                "Former" = "#ff7f0e", 
                                "Never" = "#2ca02c")) +
-  guides(fill = guide_legend(override.aes = list(pattern = "none"))) +
-  labs(title = expression(bold("Figure 1") ~ "Network Composition by Religious Identity"),
-       x = "Outcome",
+  labs(x = "Outcome",
        y = "Proportion",
        fill = "Religious Identity") +
   theme_minimal() +
@@ -1377,6 +1428,9 @@ Load a custom function that will help make create nice tables faster.
 density_model <- lm(density ~ rel_identity,
                       data = ea_data)
 
+density_model %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   density_model, 
   specs = "rel_identity", 
@@ -1398,7 +1452,6 @@ check_correlations(
 )
 ```
 
-
 ```{r warning = FALSE, results = "asis"}
 density_modelc <- lm(density ~ rel_identity +
                       asian + black + latine + white_latine + other + ciswoman + tgd + plurisexual + pi_var + hsi + edcn,
@@ -1414,6 +1467,83 @@ create_pairwise_table(
 marginaleffects::predictions(density_modelc, by = "rel_identity") %>%
   mutate(across(where(is.numeric), ~ round(.x, digits = 2)))
 ```
+
+#### Figures
+
+```{r}
+#| echo: FALSE
+source(here("functions", "egor_cust_fun.R"))
+ego_object$alter$alt_rel_factor <- as_factor(ego_object$alter$alt_rel_)
+
+ego_object$alter$alt_rel_factor_clean <- case_when(
+  ego_object$alter$alt_rel_factor == "In-Law (i.e., the family members of someone that you are married to)" ~ "In-Law",
+  ego_object$alter$alt_rel_factor == "Romantic or dating partner with whom you do not live" ~ "Romantic Partner",
+  ego_object$alter$alt_rel_factor == "Step-sibling/or half-sibling" ~ "Step-sibling",
+  ego_object$alter$alt_rel_factor == "Ex-romantic partner / Ex-spouse" ~ "Ex-Romantic Partner",
+  ego_object$alter$alt_rel_factor == "Another non-family relationship" ~ "Non-family relationship",
+  ego_object$alter$alt_rel_factor == "Aunt or Uncle" ~ "Aunt/Uncle",
+  TRUE ~ ego_object$alter$alt_rel_factor  # Keep all other labels as they are
+)
+
+# Check the new distribution
+table(ego_object$alter$alt_rel_factor_clean)
+```
+
+```{r}
+print(ego_object[["ego"]][ego_object[["ego"]][["rel_identity"]] == "Current", ".egoID"], n = 70)
+
+ea_data %>%
+  filter(.egoID == 142) %>%
+  select(density)
+
+ea_data %>%
+  filter(.egoID == 15) %>%
+  select(density)
+
+ea_data %>%
+  filter(.egoID == 73) %>%
+  select(density)
+```
+
+```{r}
+# Plot 1: Current Religious
+plot_ego_graph(x = ego_object,
+                          ego_no = 142,
+                          vertex_label_var = "alt_rel_factor_clean",
+                          include_ego = TRUE,
+                          vertex_zoom = 5,
+                          edge_zoom = 2,
+                          font_size = 1.5,
+                          edge.curved = FALSE,
+                          vertex.frame.color = NA,  # Remove vertex borders
+                          vertex.label.color = "black")  # Make text bold
+
+# Plot 2: Former Religious  
+plot_one_ego_graph_patched(x = ego_object,
+                          ego_no = 15,
+                          vertex_label_var = "alt_rel_factor_clean",
+                          include_ego = TRUE,
+                          vertex_zoom = 5,
+                          edge_zoom = 2,
+                          font_size = 1.5,
+                          edge.curved = FALSE,
+                          vertex.frame.color = NA,  # Remove vertex borders
+                          vertex.label.color = "black")  # Make text bold
+
+# Plot 3: Never Religious
+plot_one_ego_graph_patched(x = ego_object,
+                          ego_no = 73,
+                          vertex_label_var = "alt_rel_factor_clean",
+                          include_ego = TRUE,
+                          vertex_zoom = 5,
+                          edge_zoom = 2,
+                          font_size = 1.5,
+                          edge.curved = FALSE,
+                          vertex.frame.color = NA,  # Remove vertex borders
+                          vertex.label.color = "black")  # Make text bold
+```
+
+
 
 ### CONTACT
 
@@ -1700,6 +1830,9 @@ marginaleffects::predictions(fam_out_modelc, by = "rel_identity") %>%
 rel_out_model <- lm(rel_out ~ rel_identity,
                       data = ea_data)
 
+rel_out_model %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   rel_out_model, 
   specs = "rel_identity", 
@@ -1725,6 +1858,9 @@ check_correlations(
 rel_out_modelc <- lm(rel_out ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + tgd + ciswoman + edcn + hsi + pi_var,
                       data = ea_data)
+
+rel_out_modelc %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   rel_out_modelc, 
@@ -1792,6 +1928,9 @@ marginaleffects::predictions(sm_out_modelc, by = "rel_identity") %>%
 gen_idsupp_model <- lm(gen_idsupp ~ rel_identity,
                       data = ea_data)
 
+gen_idsupp_model %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   gen_idsupp_model,
   specs = "rel_identity",
@@ -1817,6 +1956,9 @@ check_correlations(
 gen_idsupp_modelc <- lm(gen_idsupp ~ rel_identity +
                        asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
+
+gen_idsupp_modelc %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   gen_idsupp_modelc,
@@ -1927,6 +2069,9 @@ marginaleffects::predictions(rel_idsupp_modelc, by = "rel_identity") %>%
 sm_idsupp_model <- lm(sm_idsupp ~ rel_identity,
                       data = ea_data)
 
+sm_idsupp_model %>% 
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   sm_idsupp_model,
   specs = "rel_identity",
@@ -1952,6 +2097,9 @@ check_correlations(
 sm_idsupp_modelc <- lm(sm_idsupp ~ rel_identity +
                        asian + black + latine + white_latine + other + hsi + pi_var + edcn,
                       data = ea_data)
+
+sm_idsupp_modelc %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   sm_idsupp_modelc,
@@ -2159,6 +2307,10 @@ marginaleffects::predictions(sm_comp_supp_modelc, by = "rel_identity") %>%
 gen_rel_supp_model <- lm(gen_rel_supp ~ rel_identity,
                       data = ea_data)
 
+gen_rel_supp_model %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
+
 create_pairwise_table(
   gen_rel_supp_model,
   specs = "rel_identity",
@@ -2185,6 +2337,9 @@ gen_rel_supp_modelc <- lm(gen_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + plurisexual + ciswoman + tgd + pi_var + hsi + edcn,
                       data = ea_data)
 
+gen_rel_supp_modelc %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   gen_rel_supp_modelc,
   specs = "rel_identity",
@@ -2203,6 +2358,9 @@ marginaleffects::predictions(gen_rel_supp_modelc, by = "rel_identity") %>%
 ```{r warning = FALSE, results = "asis"}
 fam_rel_supp_model <- lm(fam_rel_supp ~ rel_identity,
                       data = ea_data)
+
+fam_rel_supp_model %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   fam_rel_supp_model,
@@ -2230,6 +2388,9 @@ fam_rel_supp_modelc <- lm(fam_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
 
+fam_rel_supp_modelc %>%
+{paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
+
 create_pairwise_table(
   fam_rel_supp_modelc,
   specs = "rel_identity",
@@ -2248,6 +2409,9 @@ marginaleffects::predictions(fam_rel_supp_modelc, by = "rel_identity") %>%
 ```{r warning = FALSE, results = "asis"}
 rel_rel_supp_model <- lm(rel_rel_supp ~ rel_identity,
                       data = ea_data)
+
+rel_rel_supp_model %>%
+  {paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   rel_rel_supp_model,
@@ -2275,6 +2439,9 @@ check_correlations(
 rel_rel_supp_modelc <- lm(rel_rel_supp ~ rel_identity +
                        asian + black + latine + white_latine + other + ageyear + hsi + pi_var + edcn,
                       data = ea_data)
+
+rel_rel_supp_modelc %>%
+{paste0("(", length(levels(factor(ea_data$rel_identity))), ", ", .$df.residual, ")")}
 
 create_pairwise_table(
   rel_rel_supp_modelc,
@@ -2332,7 +2499,7 @@ marginaleffects::predictions(sm_rel_supp_modelc, by = "rel_identity") %>%
   mutate(across(where(is.numeric), ~ round(.x, digits = 2)))
 ```
 
-### Tables
+### Supplemental Tables
 
 ```{r}
 source(here("functions", "create_lm_tabs.R"))
@@ -2487,518 +2654,6 @@ create_lm_table(
   title = "RS Supp w/ SM",
   docx_path = here("tables", "supp_lm_tab.docx")
 )
-```
-
-### SUPPLEMENTAL ANALYSES
-
-#### Esteem Support
-
-##### General - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-gen_est_supp_model <- lm(gen_est_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  gen_est_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Esteem Support from All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(gen_est_supp_model, 
-                title = "Esteem Support from All Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(gen_est_supp_model,
-                   title = "Esteem Support from All Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Family - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-fam_est_supp_model <- lm(fam_est_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  fam_est_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Esteem Support from Family Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(fam_est_supp_model, 
-                title = "Esteem Support from Family Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(fam_est_supp_model,
-                   title = "Esteem Support from Family Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Religious - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-rel_est_supp_model <- lm(rel_est_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  rel_est_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Esteem Support from Religious Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(rel_est_supp_model, 
-                title = "Esteem Support from Religious Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(rel_est_supp_model,
-                   title = "Esteem Support from Religious Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### SM - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-sm_est_supp_model <- lm(sm_est_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  sm_est_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Esteem Support from SM Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(sm_est_supp_model, 
-                title = "Esteem Support from SM Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(sm_est_supp_model,
-                   title = "Esteem Support from SM Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-#### Autonomy Support
-
-##### General - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-gen_aut_supp_model <- lm(gen_aut_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  gen_aut_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Autonomy Support from All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(gen_aut_supp_model, 
-                title = "Autonomy Support from All Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(gen_aut_supp_model,
-                   title = "Autonomy Support from All Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Family - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-fam_aut_supp_model <- lm(fam_aut_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  fam_aut_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Autonomy Support from Family Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(fam_aut_supp_model, 
-                title = "Autonomy Support from Family Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(fam_aut_supp_model,
-                   title = "Autonomy Support from Family Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Religious - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-rel_aut_supp_model <- lm(rel_aut_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  rel_aut_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Autonomy Support from Religious Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(rel_aut_supp_model, 
-                title = "Autonomy Support from Religious Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(rel_aut_supp_model,
-                   title = "Autonomy Support from Religious Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### SM - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-sm_aut_supp_model <- lm(sm_aut_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  sm_aut_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Autonomy Support from SM Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(sm_aut_supp_model, 
-                title = "Autonomy Support from SM Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(sm_aut_supp_model,
-                   title = "Autonomy Support from SM Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-#### Instrumental Support
-
-##### General - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-gen_int_supp_model <- lm(gen_int_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  gen_int_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Instrumental Support from All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(gen_int_supp_model, 
-                title = "Instrumental Support from All Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(gen_int_supp_model,
-                   title = "Instrumental Support from All Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Family - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-fam_int_supp_model <- lm(fam_int_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  fam_int_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Instrumental Support from Family Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(fam_int_supp_model, 
-                title = "Instrumental Support from Family Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(fam_int_supp_model,
-                   title = "Instrumental Support from Family Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Religious - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-rel_int_supp_model <- lm(rel_int_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  rel_int_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Instrumental Support from Religious Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(rel_int_supp_model, 
-                title = "Instrumental Support from Religious Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(rel_int_supp_model,
-                   title = "Instrumental Support from Religious Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### SM - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-sm_int_supp_model <- lm(sm_int_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  sm_int_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Instrumental Support from SM Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(sm_int_supp_model, 
-                title = "Instrumental Support from SM Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(sm_int_supp_model,
-                   title = "Instrumental Support from SM Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-#### Informational Support
-
-##### General - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-gen_inf_supp_model <- lm(gen_inf_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  gen_inf_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Informational Support from All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(gen_inf_supp_model, 
-                title = "Informational Support from All Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(gen_inf_supp_model,
-                   title = "Informational Support from All Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Family - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-fam_inf_supp_model <- lm(fam_inf_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  fam_inf_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Informational Support from Family Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(fam_inf_supp_model, 
-                title = "Informational Support from Family Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(fam_inf_supp_model,
-                   title = "Informational Support from Family Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Religious - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-rel_inf_supp_model <- lm(rel_inf_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  rel_inf_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Informational Support from Religious Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(rel_inf_supp_model, 
-                title = "Informational Support from Religious Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(rel_inf_supp_model,
-                   title = "Informational Support from Religious Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### SM - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-sm_inf_supp_model <- lm(sm_inf_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  sm_inf_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Informational Support from SM Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(sm_inf_supp_model, 
-                title = "Informational Support from SM Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(sm_inf_supp_model,
-                   title = "Informational Support from SM Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-#### Emotional Support
-
-##### General - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-gen_emo_supp_model <- lm(gen_emo_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  gen_emo_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Emotional Support from All Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(gen_emo_supp_model, 
-                title = "Emotional Support from All Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(gen_emo_supp_model,
-                   title = "Emotional Support from All Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Family - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-fam_emo_supp_model <- lm(fam_emo_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  fam_emo_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Emotional Support from Family Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(fam_emo_supp_model, 
-                title = "Emotional Support from Family Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(fam_emo_supp_model,
-                   title = "Emotional Support from Family Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### Religious - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-rel_emo_supp_model <- lm(rel_emo_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  rel_emo_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Emotional Support from Religious Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(rel_emo_supp_model, 
-                title = "Emotional Support from Religious Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(rel_emo_supp_model,
-                   title = "Emotional Support from Religious Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
-```
-
-##### SM - Bivariate Model
-
-```{r warning = FALSE, results = "asis"}
-sm_emo_supp_model <- lm(sm_emo_supp ~ rel_identity,
-                      data = ea_data)
-
-create_pairwise_table(
-  sm_emo_supp_model,
-  specs = "rel_identity",
-  title = "Bivariate Pairwise Comparison: Emotional Support from SM Alters",
-  docx_path = here("tables", "pairwise_tables.docx")
-)
-```
-
-###### Supplemental Table
-
-```{r}
-create_lm_table(sm_emo_supp_model, 
-                title = "Emotional Support from SM Alters: Bivariate Model",
-                docx_path = here("tables", "supp_lm_tables.docx"))
-create_anova_table(sm_emo_supp_model,
-                   title = "Emotional Support from SM Alters: Bivariate Model",
-                   docx_path = here("tables", "supp_aov_tables.docx"))
 ```
 
 # Software References

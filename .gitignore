@@ -6,6 +6,7 @@ _book/
 _output/
 archives/
 presentation/
+misc/
 
 import_data.R
 import_sav_data.R
@@ -17,4 +18,4 @@ import_sav_data.R
 .Rproj.user/
 .Rproj.user
 /.quarto/
-Analysis_files/figure-commonmark/
+Analysis_files/

@@ -1,10 +1,10 @@
-#' APA 7 Style Correlation Table with Shifted Descriptives (Lower Triangle)
+#' APA 7 Style Correlation Table with Shifted Descriptives (Lower Triangle) - Excel Export
 #' 
 #' Creates a properly formatted APA 7 style correlation table with superscript asterisks
-#' and proper lower triangle orientation when descriptives are shifted
+#' and proper lower triangle orientation when descriptives are shifted, exported to Excel
 #'
 #' @param data Data frame containing variables for correlation
-#' @param filename Output filename (should end in .docx)
+#' @param filename Output filename (should end in .xlsx)
 #' @param show.conf.interval Whether to display confidence intervals
 #' @param show.sig.stars Whether to display significance stars
 #' @param show.pvalue Whether to display p-values
@@ -28,11 +28,10 @@ enhanced_cor_table <- function(data,
                                cor.methods = NULL) {
   
   # Check if required packages are installed
-  if (!requireNamespace("officer", quietly = TRUE) || 
-      !requireNamespace("flextable", quietly = TRUE)) {
+  if (!requireNamespace("openxlsx", quietly = TRUE)) {
     if (!is.na(filename)) {
-      warning("Packages 'officer' and 'flextable' are required for DOCX output.\n",
-              "Install them using: install.packages(c('officer', 'flextable'))\n",
+      warning("Package 'openxlsx' is required for Excel output.\n",
+              "Install it using: install.packages('openxlsx')\n",
               "Returning table object without saving file.")
     }
   }
@@ -64,15 +63,15 @@ enhanced_cor_table <- function(data,
     return(ci.text)
   }
   
-  # Format correlation coefficient with stars - preparing for later superscript conversion
+  # Format correlation coefficient with stars
   txt_r <- function(ctest, show_stars = TRUE) {
     if (show_stars) {
       if (ctest$p.value < 0.001) {
-        return(paste(txt_number(ctest$estimate), "~~~***~~~", sep = ""))
+        return(paste(txt_number(ctest$estimate), "***", sep = ""))
       } else if (ctest$p.value < 0.01) {
-        return(paste(txt_number(ctest$estimate), "~~~**~~~", sep = ""))
+        return(paste(txt_number(ctest$estimate), "**", sep = ""))
       } else if (ctest$p.value < 0.05) {
-        return(paste(txt_number(ctest$estimate), "~~~*~~~", sep = ""))
+        return(paste(txt_number(ctest$estimate), "*", sep = ""))
       } else {
         return(txt_number(ctest$estimate))
       }
@@ -299,95 +298,144 @@ enhanced_cor_table <- function(data,
   if (show.sig.stars) cat(sig_note, "\n")
   if (!is.null(cor.methods) && length(cor.methods) > 0) cat(methods_note, "\n")
   
-  # Create and save DOCX file if filename is provided
+  # Create and save Excel file if filename is provided
   if (!is.na(filename)) {
-    if (!requireNamespace("officer", quietly = TRUE) || 
-        !requireNamespace("flextable", quietly = TRUE)) {
-      warning("Packages 'officer' and 'flextable' are required for DOCX output.")
+    if (!requireNamespace("openxlsx", quietly = TRUE)) {
+      warning("Package 'openxlsx' is required for Excel output.")
     } else {
-      # Ensure filename ends with .docx (change from .doc to .docx)
-      if (grepl("\\.doc$", filename)) {
-        filename <- sub("\\.doc$", ".docx", filename)
-        warning("Changed file extension from .doc to .docx for better compatibility.")
-      } else if (!grepl("\\.docx$", filename)) {
-        filename <- paste0(filename, ".docx")
+      # Ensure filename ends with .xlsx
+      if (grepl("\\.xls$", filename) && !grepl("\\.xlsx$", filename)) {
+        filename <- sub("\\.xls$", ".xlsx", filename)
+        warning("Changed file extension from .xls to .xlsx for better compatibility.")
+      } else if (!grepl("\\.xlsx$", filename)) {
+        filename <- paste0(filename, ".xlsx")
       }
       
-      # Create flextable directly from the data frame
+      # Create workbook
+      wb <- openxlsx::createWorkbook()
+      
+      # Add worksheet
+      sheet_name <- "Correlation Table"
+      openxlsx::addWorksheet(wb, sheet_name, orientation = ifelse(landscape, "landscape", "portrait"))
+      
+      # Convert output matrix to data frame for Excel export
       df_table <- as.data.frame(output_matrix, stringsAsFactors = FALSE)
-      ft <- flextable::flextable(df_table)
       
-      # Style the table according to APA 7 guidelines - NO BOLD anywhere
-      # Set font to Times New Roman
-      ft <- flextable::font(ft, fontname = "Times New Roman", part = "all")
+      # Add title
+      openxlsx::writeData(wb, sheet_name, table_title, startRow = 1, startCol = 1)
       
-      # Set font size to 12pt
-      ft <- flextable::fontsize(ft, size = 12, part = "all")
+      # Add main table (starting from row 3 to leave space for title)
+      openxlsx::writeData(wb, sheet_name, df_table, startRow = 3, startCol = 1, 
+                          colNames = TRUE, rowNames = FALSE)
       
-      # Center align cells except the first column (variable names)
-      ft <- flextable::align(ft, align = "center", part = "all")
-      ft <- flextable::align(ft, align = "left", j = 1, part = "all")
+      # Calculate positions for notes
+      table_end_row <- 3 + nrow(df_table) + 1
+      note_start_row <- table_end_row + 1
       
-      # CLEAR ALL BORDERS FIRST
-      ft <- flextable::border_remove(ft)
+      # Add notes
+      openxlsx::writeData(wb, sheet_name, note_text, startRow = note_start_row, startCol = 1)
       
-      # Add APA 7 style borders - horizontal lines with SAME width/style
-      # Top border - same as other lines
-      ft <- flextable::hline_top(ft, border = officer::fp_border(width = 0.5), part = "header")
-      
-      # Border after header - same as other lines
-      ft <- flextable::hline_bottom(ft, border = officer::fp_border(width = 0.5), part = "header")
-      
-      # Bottom border - same as other lines
-      ft <- flextable::hline_bottom(ft, border = officer::fp_border(width = 0.5), part = "body")
-      
-      # AUTO-FIT THE TABLE
-      ft <- flextable::autofit(ft)
-      
-      # Replace the marker placeholders with actual superscripts
-      for (i in 1:dim(df_table)[1]) {
-        for (j in 1:dim(df_table)[2]) {
-          cell_value <- df_table[i, j]
-          
-          if (is.character(cell_value) && grepl("~~~\\*\\*\\*~~~", cell_value)) {
-            value <- sub("~~~\\*\\*\\*~~~", "", cell_value)
-            ft <- flextable::compose(ft, i = i, j = j, 
-                                     value = flextable::as_paragraph(
-                                       flextable::as_chunk(value),
-                                       flextable::as_sup("***")
-                                     ))
-          } else if (is.character(cell_value) && grepl("~~~\\*\\*~~~", cell_value)) {
-            value <- sub("~~~\\*\\*~~~", "", cell_value)
-            ft <- flextable::compose(ft, i = i, j = j,
-                                     value = flextable::as_paragraph(
-                                       flextable::as_chunk(value),
-                                       flextable::as_sup("**")
-                                     ))
-          } else if (is.character(cell_value) && grepl("~~~\\*~~~", cell_value)) {
-            value <- sub("~~~\\*~~~", "", cell_value)
-            ft <- flextable::compose(ft, i = i, j = j,
-                                     value = flextable::as_paragraph(
-                                       flextable::as_chunk(value),
-                                       flextable::as_sup("*")
-                                     ))
-          }
-        }
+      if (show.sig.stars) {
+        openxlsx::writeData(wb, sheet_name, sig_note, startRow = note_start_row + 1, startCol = 1)
       }
       
-      # Create a new Word document
-      doc <- officer::read_docx()
-      
-      # Add main table to document (with superscript asterisks)
-      doc <- flextable::body_add_flextable(doc, ft)
-      
-      # Set orientation if landscape
-      if (landscape) {
-        doc <- officer::body_end_section_landscape(doc)
+      if (!is.null(cor.methods) && length(cor.methods) > 0) {
+        methods_row <- ifelse(show.sig.stars, note_start_row + 2, note_start_row + 1)
+        openxlsx::writeData(wb, sheet_name, methods_note, startRow = methods_row, startCol = 1)
       }
       
-      # Save the document
+      # Style the table according to APA 7 guidelines
+      
+      # Set font to Times New Roman for entire sheet
+      openxlsx::modifyBaseFont(wb, fontSize = 12, fontName = "Times New Roman")
+      
+      # Style title (bold and centered)
+      title_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        textDecoration = "bold",
+        halign = "center"
+      )
+      openxlsx::addStyle(wb, sheet_name, title_style, rows = 1, cols = 1:ncol(df_table))
+      
+      # Style headers
+      header_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        halign = "center",
+        border = "top-bottom",
+        borderStyle = "thin"
+      )
+      openxlsx::addStyle(wb, sheet_name, header_style, rows = 3, cols = 1:ncol(df_table))
+      
+      # Style data cells
+      data_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        halign = "center"
+      )
+      
+      # Apply center alignment to all data cells except first column
+      if (ncol(df_table) > 1) {
+        openxlsx::addStyle(wb, sheet_name, data_style, 
+                           rows = 4:(3 + nrow(df_table)), 
+                           cols = 2:ncol(df_table), 
+                           gridExpand = TRUE)
+      }
+      
+      # Left align first column (variable names)
+      left_align_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        halign = "left"
+      )
+      openxlsx::addStyle(wb, sheet_name, left_align_style, 
+                         rows = 4:(3 + nrow(df_table)), 
+                         cols = 1, 
+                         gridExpand = TRUE)
+      
+      # Add bottom border to last row of data
+      bottom_border_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        border = "bottom",
+        borderStyle = "thin"
+      )
+      openxlsx::addStyle(wb, sheet_name, bottom_border_style, 
+                         rows = 3 + nrow(df_table), 
+                         cols = 1:ncol(df_table))
+      
+      # Style notes
+      note_style <- openxlsx::createStyle(
+        fontSize = 12,
+        fontName = "Times New Roman",
+        halign = "left"
+      )
+      
+      # Calculate how many note rows we actually have
+      note_rows <- c(note_start_row)
+      if (show.sig.stars) {
+        note_rows <- c(note_rows, note_start_row + 1)
+      }
+      if (!is.null(cor.methods) && length(cor.methods) > 0) {
+        methods_row <- ifelse(show.sig.stars, note_start_row + 2, note_start_row + 1)
+        note_rows <- c(note_rows, methods_row)
+      }
+      
+      # Apply note styling only to the rows that actually contain notes
+      # and only to the first column since notes are text that spans left
+      for (row in note_rows) {
+        openxlsx::addStyle(wb, sheet_name, note_style, 
+                           rows = row, 
+                           cols = 1)
+      }
+      
+      # Auto-size columns
+      openxlsx::setColWidths(wb, sheet_name, cols = 1:ncol(df_table), widths = "auto")
+      
+      # Save the workbook
       tryCatch({
-        print(doc, target = filename)
+        openxlsx::saveWorkbook(wb, filename, overwrite = TRUE)
         cat("Table saved to", filename, "\n")
       }, error = function(e) {
         warning("Error saving file: ", e$message)
